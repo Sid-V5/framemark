@@ -1,70 +1,95 @@
 # FrameMark
 
-FrameMark is a frame-accurate video review workspace for Jira. The demo follows the fictional Veyldock Systems launch of Coverline Desk, a support handoff add-on. The standalone preview uses the same cuts and an in-memory review API.
+FrameMark is a Forge app for Jira Cloud that lets Brand, Legal, and Product Marketing review video frame by frame inside the launch work item, carry unresolved notes across re-cuts without losing their Jira sub-task keys, and block Jira's release transition until the latest cut has every required sign-off and zero open P0 blockers.
 
-## Run locally
+Core review makes zero external network calls (Runs on Atlassian eligible). Video cuts, frame PNG snapshots, and approval records stay inside your Atlassian site; review state and SHA-256 cut signatures live in Forge SQL.
 
-Use Node.js 22.12 or newer and npm. The generated [Cut v1](demo-assets/out/coverline-desk-v1.webm), [Cut v2](demo-assets/out/coverline-desk-v2.webm), [Cut v3](demo-assets/out/coverline-desk-v3.webm), posters, captions and notes are included. Older bundled cuts support reviews already created on Jira sites.
+## Why FrameMark vs. external proofing tools
+
+Frame.io and Filestage compare video versions, and Ziflow can update Jira work items from external proofs. FrameMark differs in three ways built natively on Atlassian Forge:
+
+1. **Zero external egress for embargoed launches:** Pre-release footage stays in Jira attachments (or local browser memory) and Forge SQL, without uploading unreleased pricing or product launches to third-party proofing clouds or buying extra seats for Legal and Brand.
+2. **Jira sub-task keys survive re-cuts:** Deterministic browser-side perceptual fingerprinting with shot-boundary alignment matches shifted shots on Cut v2 and carries the exact Jira sub-task key forward with its origin timecode.
+3. **Cryptographic Jira workflow gating:** A native `jira:workflowValidator` enforces zero open P0s and per-role sign-offs bound to the latest cut's ID and SHA-256 hash directly inside Jira's release transition.
+
+## Judge in Jira Cloud
+
+1. Install FrameMark via the submission sharing link on a Jira Cloud site and create a disposable **company-managed** project (required for workflow validators).
+2. Open **FrameMark** in project navigation (under **More** on a new project), inspect **Project setup check**, click **Load launch demo**, then **Open review**.
+3. Follow [docs/JUDGES.md](docs/JUDGES.md) to publish **FrameMark approval gate** on a dedicated launch workflow transition in Jira's new workflow editor and replay the full 5-minute loop (Cut v1 conflict -> Cut v2 auto-matched `$18` carry -> native Jira refusal -> Cut v3 fixes, 3 role sign-offs, native Jira acceptance, and attached SHA-256 approval record).
+4. To test beyond the bundled demo, attach any browser-supported constant-frame-rate (CFR) H.264 MP4 up to **50 MiB** to a Jira work item and open it through **Add cut** (or drop a local video file directly into the player).
+
+## Forge architecture
+
+| Forge module | Key | Purpose |
+| --- | --- | --- |
+| `jira:projectPage` | `framemark-project` | Project review list, 6-point setup preflight, workflow gate setup guide, one-click demo loader |
+| `jira:issuePanel` | `framemark-issue` | Frame-accurate video player, annotation canvas, re-cut triage, synchronized comparison, decision panel |
+| `jira:workflowValidator` | `framemark-approval` | Blocks release transition when P0 blockers remain or required role sign-offs for the latest cut SHA-256 are missing (passes FrameMark's own note sub-tasks) |
+| `sql` (MySQL) | `framemark-sql` | 24 schema migrations storing cuts, SHA-256 hashes, notes, role policies, signatures, locks, and Jira idempotency journals |
+| `trigger` | `framemark-subtask-status` | Syncs native Jira sub-task Done/reopen transitions back to FrameMark while refusing unauthorized P0 closures and commenting on the sub-task |
+| `trigger` / `scheduledTrigger` | `framemark-init`, `framemark-demo-deleted`, `framemark-maintenance` | Schema migrations, demo cleanup on delete, and hourly `privacy.reportPersonalData` account cleanup |
+| `rovo:agent` + 5 `action`s | `cut-director` | Reconciles conflicting notes, cites cut/timecode/sub-task keys, checks linked Confluence guidelines with caller permissions, drafts editor fix lists |
+| `rovo:mcp` | `framemark-tools` | Exposes the same 5 review actions to external MCP clients (see [skills/SKILL.md](skills/SKILL.md)) |
+
+## Key capabilities
+
+- **Frame-accurate playback and QC:** SMPTE timecodes (`23.976`, `24`, `25`, `29.97` NDF/DF, `30`, `60` fps), `,`/`.` single-frame stepping, `J`/`K`/`L` shuttle, `I`/`O` range markers, Web Audio waveform + dead-air detection, WebVTT caption reading-speed and legal-super checks, and synchronized **Wipe**, **Side by side**, and **Onion skin** comparison.
+- **Signal over sub-task spam:** P0 and P1 notes automatically create Jira sub-tasks with attached frame PNGs (or fall back to parent comments + PNG if sub-tasks are unavailable); P2 and P3 notes stay in FrameMark unless **Track in Jira** is selected.
+- **Deterministic re-cut triage:** Computes 64-bit luma + RGB fingerprints in the browser, aligns shot boundaries by binary search, and runs localized bounding-box pixel diffs (including ellipse masks) without ML or external calls.
+- **Editor handoff:** Downloads Premiere Pro marker CSV, DaVinci Resolve EDL (CMX3600 with Resolve priority colors), Review CSV, and Markdown fix list with `00:00:00:00` or `01:00:00:00` start timecode.
+
+## Verification and performance
+
+- **Automated tests (`npm test`):** 95 passing tests: 41 core Vitest tests (99.45% statement coverage, 90.32% branch coverage), 32 Forge handler tests (+1 opt-in SQL/REST counter) against real SQL, and 22 Playwright tests across 340 to 1000 px in light and dark themes.
+- **Performance:** See [docs/PERF.md](docs/PERF.md) for bundle sizes, zero-re-render playback measurements, SQL/REST call counts, and 50 MiB chunked download tests.
+
+## Run locally (standalone preview)
+
+The standalone preview uses the bundled Coverline Desk cuts and an in-memory review API (edits reset on full page reload). Requires Node.js 22.12+.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. At `/`, choose **Load launch demo**, then **Open review**. The issue panel also opens directly at `/issue-panel.html?issue=VDK-24`. Standalone edits survive navigation within the app and reset on a full reload.
-
-- Click a timeline marker or note to seek. Use the **left** and **right** arrows to step one frame, **J** and **L** to shuttle, **K** to stop, and **Space** to play or pause. Press **I** and **O** to mark the start and end of a note range.
-- Choose **Rectangle** and drag a box on the video. For keyboard input, focus the canvas, move with the arrow keys, and press **Enter** to place points. P0 and P1 notes create Jira sub-tasks with a frame PNG. For a P2 or P3 note, select **Track in Jira** when it needs a task.
-- Load the next cut to open **Re-cut triage**. Check the suggested frame and select **Confirm carry** to keep the Jira key, or **Mark fixed**. Open **Compare cuts** for synchronized **Wipe**, **Side by side** and **Onion skin** views.
-- Choose **Add cut** to select a Jira attachment or open a local video. FrameMark reads MP4 and MOV metadata. Use **Advanced** to override the detected frame rate or set it for WebM. Frame-accurate playback requires a constant frame rate.
-- **Export markers** offers **Premiere marker CSV**, **DaVinci Resolve EDL**, **Review CSV** and **Markdown fix list** for the active cut. Review CSV includes resolved notes. For Resolve, use **Timelines → Import → Timeline Markers from EDL** on a timeline with matching rate and start timecode. Exports from the UI use a zero start timecode. The core exporter also accepts a frame offset. Premiere marker CSV uses Premiere’s marker export columns and can be read by compatible marker-import tools. [Resolve marker workflow](https://www.preframe-app.com/guides/song-sections-to-markers/) · [Premiere marker CSV columns](https://community.adobe.com/questions-729/how-to-export-markers-with-names-and-comments-1413270)
-
-## Checks and build
+Open the URL printed by Vite, click **Load launch demo**, then **Open review** (or open `/issue-panel.html?issue=VDK-24` directly).
 
 ```sh
 npx playwright install chromium
 npm test
-npm run build
+npm run build:forge
 ```
 
-Vitest enforces 90% coverage for lines, branches, functions and statements in `packages/core`. Playwright starts the standalone server and exercises the review flow, keyboard playback and local video import. It writes screenshots to `static/review-ui/screenshots/`. Set `FRAMEMARK_TEST_PREVIEW=1` after building to smoke-test the production bundle.
-
-The build emits the project entry at `static/review-ui/dist/index.html` and the issue entry at `static/review-ui/dist/issue-panel.html`, with relative URLs. Serve the build locally with `npm run preview -w @framemark/review-ui`.
-
-## Regenerate the demo
+## Regenerate demo assets
 
 ```sh
 npm run generate:demo
 ```
 
-The script uses FFmpeg with FreeType/drawtext, the drawbox and boxblur filters, libx264, libvpx-vp9 and libvorbis. It checks the installed Windows path `C:/ffmpeg/bin/ffmpeg.exe` before using `ffmpeg` on PATH. Set `FFMPEG` to override it, or set `DEMO_FONT_BOLD` and `DEMO_FONT_REGULAR` to choose local TrueType fonts.
+Requires FFmpeg with FreeType (`drawtext`), `drawbox`, `boxblur`, `libx264`, `libvpx-vp9`, and `libvorbis`. Renders three 30-second 1280 x 720 24 fps cuts (all under 1 MB) for the fictional Veyldock Systems Coverline Desk launch:
 
-All three cuts are 30 seconds at 1280 × 720 and 24 fps. Each MP4 and WebM is under 1 MB. The demo seeds eight notes across the first two cuts.
-
-| Cut v1 | What to check |
+| Cut v1 timecode | Seeded issue |
 | --- | --- |
-| `00:00:04:12` | The title says “Coverlien Desk.” |
-| `00:00:09:00` | The screen recording exposes `jordan.lee@example.com` and `#support-escalations`. Both are fictional. |
-| `00:00:12:00` | “Ticktes” is misspelled, and the caption reads at 23.3 characters per second against a 20-character limit. |
-| `00:00:21:00` | The beta disclaimer lasts 0.75 seconds. Legal requires 3 seconds. Creative asks to remove the line. |
-| `00:00:22:00` | The price card shows $18 per seat per month. The pricing page value in the Jira description is $24. |
-| `00:00:24:00` | The music drops out for 2 seconds before the call to action. |
+| `00:00:04:12` | Title card misspells "Coverlien Desk" (P1). |
+| `00:00:09:00` | Screen recording exposes fictional `jordan.lee@example.com` and `#support-escalations` (P0). |
+| `00:00:12:00` | Caption misspells "ticktes" at 23.3 chars/sec against a 20 cps limit (P2). |
+| `00:00:21:00` | Beta disclaimer lasts 0.75 s; Legal requires 3 s (P0) while Creative asks to remove it (P2 conflict). |
+| `00:00:22:00` | Price card shows `$18` per seat/month instead of the Jira brief's approved `$24` (P0). |
+| `00:00:24:00` | Music drops out for 2 seconds of silence before the end card (P1). |
 
-Cut v2 fixes the title, caption, privacy leak, disclaimer timing and music. It still shows $18 and starts the price card 2 seconds earlier. The new call-to-action URL is wrong at `00:00:26:00`. Cut v3 shows $24, the correct URL and a three-second disclaimer, with the email and Slack channel blurred.
+Cut v2 fixes the title, privacy blur, caption, disclaimer timing, and audio, but shifts the `$18` price card two seconds earlier (`00:00:20:00`) and introduces a wrong CTA URL at `00:00:26:00`. Cut v3 fixes the price (`$24`) and CTA URL (`veyldock.example/coverline-desk`).
 
-## Forge handoff
+## Documentation
 
-Run `npm run build:forge` before a Forge deployment. The same Custom UI serves the project page and issue panel using Forge context. The backend stores review data in Forge SQL and reads Jira video attachments of up to 50 MB. Local video stays in the browser.
-
-In a company-managed Jira project, open **Set up approval gate** from the FrameMark project page. In the Jira workflow editor, add **FrameMark approval gate** to the release transition and publish it. Jira lists blocking P0 keys and missing roles if the latest cut is incomplete. After the checks and signatures are complete, attach the Markdown approval record to the work item.
-
-The **Cut Director** agent in Rovo drafts a fix list with cut names, timecodes and Jira sub-task keys. The manifest declares no external egress or remotes. Run `forge eligibility` to check Runs on Atlassian eligibility. [Runs on Atlassian](https://developer.atlassian.com/platform/marketplace/runs-on-atlassian/)
-
-See [Deploy FrameMark](docs/DEPLOY.md) for installation and workflow configuration, [the judge walkthrough](docs/JUDGES.md) for the demo and optional integrations, and [the MCP skill](skills/SKILL.md) for tool setup and inputs.
+- [Judge walkthrough](docs/JUDGES.md)
+- [Deploy and Marketplace variants](docs/DEPLOY.md)
+- [Devpost story](docs/DEVPOST_STORY.md)
+- [Demo video script](docs/VIDEO_SCRIPT.md)
+- [Performance measurements](docs/PERF.md)
+- [External MCP skill](skills/SKILL.md)
 
 ## Credits
 
-- Veyldock Systems, Coverline Desk, the artwork, music bed, captions and notes are original demo material generated by the code in this repo.
-- FrameMark uses React, Vite, TypeScript and Zod. In Jira it follows the host light or dark theme. [React](https://react.dev/) · [Vite](https://vite.dev/) · [TypeScript](https://www.typescriptlang.org/) · [Zod](https://zod.dev/) · [Atlassian Design System](https://atlassian.design/)
-- UI icons are from Lucide. [Lucide license](https://lucide.dev/license)
-- Demo rendering uses FFmpeg, the installed Segoe UI, DejaVu Sans or Arial fonts, and FFmpeg’s H.264, VP9, AAC and Vorbis encoders. [FFmpeg](https://ffmpeg.org/)
+- Veyldock Systems, Coverline Desk, video artwork, music bed, captions, and seed notes are original demo material generated by `demo-assets/generate.mjs`.
+- Built with [React](https://react.dev/), [Vite](https://vite.dev/), [TypeScript](https://www.typescriptlang.org/), [Zod](https://zod.dev/), [Lucide](https://lucide.dev/license), and [FFmpeg](https://ffmpeg.org/).

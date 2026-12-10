@@ -1,52 +1,37 @@
-# FrameMark, frame-accurate video review inside Jira (Codegeist 2026)
+# FrameMark architecture summary (Codegeist 2026)
 
-**Category:** Apps for Business Teams (marketing, creative ops, agencies, product-launch, game studios).
-**One-liner:** Review video cuts frame-by-frame inside the Jira work item. Draw on the frame, every note becomes trackable work,
-compare Cut v1 vs v2 with a wipe slider, export markers straight to Premiere/Resolve, and let the Rovo "Cut Director"
-reconcile conflicting stakeholder notes against your brand & legal guidelines.
+**Category:** Apps for Business Teams (Brand, Legal, Product Marketing, Creative Ops).
+**Summary:** Frame-accurate video review and native release gating inside Jira Cloud. Notes pin to SMPTE timecodes, P0/P1 blockers create Jira sub-tasks with annotated frame PNGs, deterministic browser-side fingerprinting carries notes across re-cuts without losing their Jira key, a `jira:workflowValidator` refuses release transitions until the latest cut is signed off by all required roles with zero open P0s, and Rovo Cut Director reconciles conflicting notes against linked Confluence guidelines.
 
-**Problem:** Teams plan launches in Jira but review video in Frame.io/Filestage ($15–40/user/mo), then copy timecoded notes
-back into tickets by hand. Notes lose context ("which frame?"), contradict each other (Legal vs Brand), and nobody knows if v2 fixed v1's notes.
+## Judge path (company-managed Jira Cloud site, no Confluence/Rovo required)
 
-## Judge path (must work on a plain Jira site, no JSM/Confluence/Rovo required, < 60 s)
-1. Open project page **FrameMark** → click **Load launch demo** → creates project-scoped demo work item(s) "Coverline Desk launch video" with Cut v1 & v2 (bundled clips) + 6 seeded notes.
-2. Open the work item → **FrameMark panel**: player, timeline with note markers, waveform, captions track.
-3. Scrub to a frame, draw a box → type note → **Create** → a real Jira sub-task is created, linked to timecode + region, with PNG frame snapshot attached.
-4. Switch to **Compare v1 ↔ v2** (wipe slider / side-by-side, synced) → mark v1 notes as fixed/still-present.
-5. **Export markers** → download Premiere CSV / Resolve EDL (CMX3600) of open notes.
-6. Try transitioning to "Approved" with an open P0 note → blocked by workflow validator with a clear message.
-7. (If Rovo) Ask Cut Director "What must the editor fix before v3?" → conflict-aware fix list with timecodes.
+1. Install via the production sharing link on a Jira Cloud site with a disposable company-managed project.
+2. Open **FrameMark** in project navigation (under **More** on a new project), check **Project setup check**, click **Load launch demo**, and open the review work item.
+3. Publish **FrameMark approval gate** under **Validate details** on the release transition in Jira's new workflow editor (dedicated workflow for video reviews).
+4. Replay Cut v1 (draw annotation -> sub-task + PNG, resolve Legal vs Creative conflict), Cut v2 (confirm `$18` shift from `00:00:22:00` to `00:00:20:00` keeping the same Jira key, observe native Jira refusal), and Cut v3 (clear P0s, sign Brand/Legal/Product Marketing, observe native Jira acceptance, attach Markdown approval record).
+5. Optionally attach any browser-supported CFR H.264 MP4 up to 50 MiB to another work item, export Premiere CSV or DaVinci Resolve EDL (`00:00:00:00` or `01:00:00:00`), or test **Ask Cut Director** on a Rovo + Confluence site.
 
-## Architecture
+## Repository layout
+
 ```
 framemark/
-  packages/core/        pure TS, no Forge imports, vitest (timecode, EDL/CSV export, caption QC, conflict detection, approval rules)
-  static/review-ui/     Vite + React 18 + TS Custom UI (issue panel + project page entry points), @atlaskit tokens/components
-  src/                  Forge backend (resolvers, triggers, validator, rovo actions, connector, SQL migrations)
-  demo-assets/          generated demo clips (v1, v2), VTT captions, and posters generated with FFmpeg
-  manifest.yml
+  packages/core/        pure TS (timecode, EDL/CSV/Markdown export, caption QC, conflict detection,
+                        shot matching, region diff, MP4/MOV header inspection, approval rules & record)
+  static/review-ui/     Vite + React + TS Custom UI (project page + issue panel, custom light/dark CSS tokens)
+  src/                  Forge backend (resolvers, workflow validator, sub-task sync trigger, Rovo actions,
+                        SQL migrations, preflight, approval setup, GDPR privacy cleanup)
+  demo-assets/          FFmpeg generator and 3 bundled 30 s Coverline Desk demo cuts, VTT captions, posters, seed notes
+  manifests/            template.yml + judge.json / marketplace.json (generated into manifest.yml via scripts/variant.mjs)
+  skills/SKILL.md       Atlassian MCP client instructions for rovo:mcp tools
+  site/                 GitHub Pages privacy, terms, and support pages
 ```
-- **UI ↔ backend** via `@forge/bridge invoke`; UI must also run standalone (`npm run dev`) with a mock bridge adapter for fast iteration and screenshots.
-- **Storage:** Forge SQL tables: `asset(id, issue_key, title)`, `version(id, asset_id, label, source_kind[bundled|attachment|local], ref, fps, duration_ms)`,
-  `note(id, version_id, issue_key, subtask_key, t_in_ms, t_out_ms, frame, region_json, shape_json, body, priority P0-P3, category[brand|legal|caption|edit|audio|color], status[open|fixed|wontfix|carried], author_account_id, created_at)`,
-  `reply(...)`, `audit(...)`. Never store display names (look up at render). Personal-data reporting cleanup job.
-- **Video sources:** (a) bundled demo clips in static resources; (b) video already attached to the Jira issue (fetch via `requestJira` → Blob → object URL; verify size limits); (c) local drag-drop file → `URL.createObjectURL` (review without upload; notes still saved). CSP: `blob:` for media/img.
-- **Frame accuracy:** fps per version; display SMPTE `HH:MM:SS:FF`; step ±1 frame (`,`/`.` keys), J/K/L shuttle, `requestVideoFrameCallback` where available; seek to frame center `(f+0.5)/fps`.
-- **Annotation canvas:** rect, ellipse, arrow, freehand, pin; normalized coords (0–1) so they scale; color per category; ghosting of nearby notes.
-- **Compare:** two synced `<video>`s, wipe (clip-path) + side-by-side + onion-skin opacity; v1 notes listed with "Fixed in v2?" toggles; a carried-over note keeps its history.
-- **Waveform:** decode audio with Web Audio API (bundled/local) → peaks → canvas; silence/dead-air detection.
-- **Caption QC (core):** reading speed > 17 cps (configurable), min duration < 1 s, line length > 42, overlaps, gaps; plus "legal super must be on screen ≥ N s" rule.
-- **Export (core):** Premiere marker CSV, DaVinci Resolve EDL (CMX3600 with `|C:ResolveColorBlue |M:note |D:1` comment lines), plain CSV, Markdown fix list.
-- **Workflow validator:** `jira:workflowValidator` blocks transition to statuses configured as "approved" while open P0 notes exist on the latest version.
-- **Rovo "Cut Director" agent** (`rovo:agent` + `action`s): `get_review_notes`, `detect_note_conflicts` (overlapping time/region with opposing intents, detected in core and explained by Cut Director), `check_guidelines` (reads a Confluence brand/legal guideline page if linked), `draft_editor_fix_list`, `mark_note_status`. Agentic actions write back to Jira.
-- **MCP:** `rovo:mcp` exposing the same actions + open-source `SKILL.md` (e.g. an editor's Claude pulls markers into Resolve).
-- **Distribution:** App ID #1 "FrameMark" (Sharing link for judges, never licensed). App ID #2 "FrameMark for Jira" (Jira-only, Marketplace submission for review ticket).
 
-## Demo content (IP-clean)
-Two 30-second cuts for Coverline Desk, a support handoff add-on from fictional Veyldock Systems. Render at 1280 × 720 and 24 fps with FFmpeg.
-Cut v1 has a product name typo, a customer email and internal Slack channel in the screen recording, a 23.3 characters-per-second caption with a typo, a 0.75-second beta disclaimer, an $18 price card against approved pricing of $24 per seat per month, and 2 seconds of dead air before the end card.
-Cut v2 fixes the title, privacy, caption, disclaimer and audio issues. It keeps the wrong price, moves the price card 2 seconds earlier and adds an incorrect URL at 00:00:26:00.
+## Runtime design
 
-## Quality bar
-Feels like a Marketplace vendor product (Frame.io-grade): dark player chrome, keyboard shortcuts, empty/loading/error states, light+dark Jira themes, a11y labels, no console errors.
-Core lib ≥ 90% test coverage. UI smoke-tested with Playwright in standalone mode.
+- **UI to backend:** `@forge/bridge invoke`; standalone mode (`npm run dev`) uses `mock-api.ts` for fast local development and Playwright UI verification.
+- **Storage:** Forge SQL (MySQL, 24 migrations in `src/schema.ts`), including `asset`, `version`, `note`, `reply`, `audit`, `operation_lock`, `jira_create`, `privacy_report`, `sign_off`, `role_signature`, and `role_subject`. Display names are never stored in SQL; `maintenance.ts` runs hourly `privacy.reportPersonalData` cleanup.
+- **Video sources:** (a) bundled VP9 WebM demo cuts in static resources; (b) Jira video attachments up to 50 MiB streamed via 320 KiB chunks through `requestJira` and hashed with SHA-256 server-side; (c) local drag-and-drop video via `URL.createObjectURL` (SHA-256 hashed in the browser, never uploaded externally).
+- **Workflow validator:** `jira:workflowValidator` (`src/validator.ts`) passes FrameMark's own note sub-tasks, checks caller Jira access, compares two Forge SQL snapshots around the check, and enforces zero open/unverified P0s plus all required role sign-offs for the latest cut's SHA-256.
+- **Sub-task sync:** `avi:jira:updated:issue` (`src/subtask-status.ts`) syncs Done/reopen status changes back to FrameMark and keeps P0s open (posting a comment) if closed by an unauthorized user.
+- **Rovo and MCP:** `rovo:agent` (`cut-director`) and `rovo:mcp` (`framemark-tools`) share five actions: `get_review_notes`, `detect_note_conflicts`, `check_guidelines`, `draft_editor_fix_list`, and `mark_note_status`.
+- **Distribution:** Judge registration (`manifests/judge.json`) stays on Forge Sharing for judges. Any Atlassian Marketplace submission uses a separate registration (`manifests/marketplace.json`) so the judge sharing link is never disabled.

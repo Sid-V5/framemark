@@ -225,3 +225,9 @@ The production Forge fixture measured the following after this follow-up. MP4 in
 Both entries made one context call and one theme call. The issue made one initial review call. Over 3,006.7 ms of the playback probe, the media advanced 2.950 seconds. ReviewSession, NotesPanel and Timeline rendered zero times, and no window keydown listeners were added during that window. The production fixture also passed attachment hashing, review refresh and drawing checks.
 
 To repeat the follow-up, set `FRAMEMARK_PERF_DIR` to `test-results/perf/current` as an absolute path, run the handler measurement above and use `node static/review-ui/measure-performance.mjs current` after building. The `current` run captures screenshots of the updated interface.
+
+## Current build verification (Dec 11, 2026)
+
+- **Automated tests (`npm test`):** 95 passed (41 core Vitest tests at 99.45% statement coverage and 90.32% branch coverage; 32 Forge handler tests + 1 opt-in query-count test skipped by default; 22 Playwright UI tests across 340, 480, 760, and 1000 px in light and dark modes, 50 MiB chunked progress, `01:00:00:00` EDL export, and Jira status divergence).
+- **Forge build (`npm run build:forge`):** Passed in 401 ms (`app` 162.48 kB / 53.67 kB gzip; `review` 179.21 kB / 55.11 kB gzip; `revision-media` 8.23 kB / 3.53 kB gzip).
+- **Clean-tenant Jira Cloud replay:** Production version 2.5.0 was installed via the sharing link on a fresh Jira-only site with a second account and verified end to end (6/6 setup preflight, demo load, new workflow editor gate publish, native refusal on Cut v2, shifted `$18` carry at `00:00:20:00` with unchanged key, Cut v3 fixes and sign-offs, native acceptance, and attached Markdown approval record). Hosted Jira transfer latency for near-50 MiB attachments and live Rovo Cut Director invocations are verified separately on Cloud.
