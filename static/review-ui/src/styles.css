@@ -68,8 +68,9 @@ summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
 kbd { display: inline-block; min-width: 17px; padding: 1px 4px; text-align: center; font: 10px var(--mono);
   border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
-.skip-link { position: fixed; left: 12px; top: 8px; transform: translateY(-160%); z-index: 20; padding: 7px 12px; background: var(--surface); }
-.skip-link:focus { transform: none; }
+.skip-link { position: fixed; left: 12px; top: 8px; z-index: 20; padding: 7px 12px; background: var(--surface);
+  clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; opacity: 0; pointer-events: none; }
+.skip-link:focus { clip-path: none; width: auto; height: auto; overflow: visible; white-space: normal; opacity: 1; pointer-events: auto; }
 .button, .text-button, .icon-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   border: 0; background: transparent; border-radius: 8px; white-space: nowrap; font-weight: 620;
@@ -139,6 +140,9 @@ kbd { display: inline-block; min-width: 17px; padding: 1px 4px; text-align: cent
   border: 1px solid var(--border); border-radius: 9px; box-shadow: var(--shadow); background: var(--surface); padding: 5px; }
 .export-options button { color: var(--text); text-align: left; border: 0; background: transparent; padding: 8px 9px; border-radius: 5px; }
 .export-options button:hover { background: var(--hover); }
+.export-offset { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px 7px;
+  margin-bottom: 4px; border-bottom: 1px solid var(--border); color: var(--subtle); font-size: 11px; }
+.export-offset select { min-height: 27px; font-family: var(--mono); font-size: 11px; }
 .review-grid { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(310px, 1fr); gap: 17px; align-items: start; }
 .media-panel { min-width: 0; border-radius: 12px; border: 1px solid #342b48; color: #e8e2f3; background: #201a2c; box-shadow: var(--shadow); }
 .player { background: #181321; border-radius: 11px 11px 0 0; }

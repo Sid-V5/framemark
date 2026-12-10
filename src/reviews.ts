@@ -53,7 +53,7 @@ export async function getReview(issue: JiraIssue, accountId?: string) {
     ...publicAsset, approval: gate, notes: storedNotes.filter((note) =>
       publicAsset.versions.some((cut) => cut.id === note.versionId)).map((note) => presentNote(note, asset.jira_url, accountId)),
     demo: !!asset.demo, canEditRoles: !!accountId && accountId === asset.owner_account_id,
-    transitions, status: issue.fields.status?.name,
+    transitions, status: issue.fields.status?.name, statusCategory: issue.fields.status?.statusCategory?.key,
     attachments: (issue.fields.attachment ?? []).filter(isVideo).map((file) => ({
       id: String(file.id), name: file.filename, mimeType: file.mimeType, size: file.size,
       playable: file.size > 0 && file.size <= MAX_VIDEO_BYTES,

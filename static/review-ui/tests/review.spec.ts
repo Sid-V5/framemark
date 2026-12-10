@@ -81,9 +81,9 @@ test('loads the demo, triages a missed price fix and clears the Jira transition 
   await page.getByRole('button', { name: 'Rectangle', exact: true }).click();
   const stage = await page.getByTestId('annotation-canvas').boundingBox();
   if (!stage) throw new Error('Annotation canvas is not visible');
-  await page.mouse.move(stage.x + stage.width * 0.62, stage.y + stage.height * 0.25);
+  await page.mouse.move(stage.x + stage.width * 0.05, stage.y + stage.height * 0.37);
   await page.mouse.down();
-  await page.mouse.move(stage.x + stage.width * 0.84, stage.y + stage.height * 0.77, { steps: 10 });
+  await page.mouse.move(stage.x + stage.width * 0.69, stage.y + stage.height * 0.64, { steps: 10 });
   await page.mouse.up();
   await expect(page.getByText('Rectangle attached')).toBeVisible();
   await page.getByRole('textbox', { name: 'New note' }).fill('Keep the feature title inside the safe area.');
@@ -112,8 +112,9 @@ test('loads the demo, triages a missed price fix and clears the Jira transition 
   await expect(page.getByText(/including Cut v1, are superseded/)).toBeVisible();
   const triage = page.getByRole('region', { name: 'Re-cut triage' });
   const price = triage.getByRole('article', { name: 'VDK-30' });
-  await expect(price.getByRole('status')).toHaveText(/Likely still present at 00:00:20:00 \(\d+% match, -2.0 s\)/, { timeout: 30_000 });
+  await expect(price.getByRole('status')).toHaveText(/Region unchanged at 00:00:20:00 \(\d+% match, -2.0 s\)/, { timeout: 30_000 });
   await expect(price.getByRole('img')).toHaveCount(2);
+  await expect(triage.getByText('Scanning frames…')).toHaveCount(0, { timeout: 30_000 });
   await page.screenshot({ path: shots + 'recut-triage.png', fullPage: true });
   await price.getByRole('button', { name: 'Confirm carry' }).click();
   await expect(price).toHaveCount(0);
@@ -154,6 +155,12 @@ test('loads the demo, triages a missed price fix and clears the Jira transition 
   const content = await readFile(file!, 'utf8');
   expect(content).toContain('00:00:20:00');
   expect(content).toContain('|M:[P0] Product Marketing: Replace $18');
+  await page.getByText('Export markers', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Export start timecode' }).selectOption('1h');
+  const edlOneHour = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'DaVinci Resolve EDL' }).click();
+  const oneHourContent = await readFile((await (await edlOneHour).path())!, 'utf8');
+  expect(oneHourContent).toContain('01:00:20:00');
 
   await page.getByRole('button', { name: 'Load demo Cut v3', exact: true }).click();
   await expect(price.getByRole('status')).toHaveText('Region changed. Review the evidence.', { timeout: 30_000 });
@@ -172,8 +179,11 @@ test('loads the demo, triages a missed price fix and clears the Jira transition 
   }
   await gate.getByRole('button', { name: 'Clear for launch' }).click();
   await expect(gate.getByText('Jira: Accepted', { exact: true })).toBeVisible();
-  await gate.getByRole('button', { name: 'Attach approval record' }).click();
+  const attachButton = gate.getByRole('button', { name: 'Attach approval record' });
+  await expect(attachButton).toHaveClass(/primary/);
+  await attachButton.click();
   await expect(page.getByRole('link', { name: 'framemark-approval-VDK-24.md' })).toBeVisible();
+  await expect(gate.locator('.button.primary')).toHaveCount(0);
   await gate.getByText('Approval history', { exact: true }).click();
   await expect(gate.getByText(/Superseded by Cut v2/)).toBeVisible();
   await page.screenshot({ path: shots + 'approval-complete.png', fullPage: true });
@@ -300,5 +310,5 @@ test('matches a fresh note on uploaded MP4s and keeps untracked notes in FrameMa
   await page.getByRole('button', { name: 'Add local cut' }).click();
   await page.getByRole('button', { name: 'Review 2 notes on coverline-desk-v2.mp4' }).click({ timeout: 30_000 });
   const triage = page.getByRole('region', { name: 'Re-cut triage' });
-  await expect(triage.getByText(/Likely still present at 00:00:20:00/)).toHaveCount(2, { timeout: 30_000 });
+  await expect(triage.getByText(/Region unchanged at 00:00:20:00/)).toHaveCount(2, { timeout: 30_000 });
 });

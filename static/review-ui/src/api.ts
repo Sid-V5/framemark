@@ -21,7 +21,7 @@ export interface ReviewNote extends Note {
 }
 export interface Review extends ReviewAsset {
   notes: ReviewNote[]; attachments?: VideoAttachment[]; approval: ApprovalDecision;
-  demo?: boolean; canEditRoles?: boolean; status?: string; transitions?: GateSetup['transitions'];
+  demo?: boolean; canEditRoles?: boolean; status?: string; statusCategory?: string; transitions?: GateSetup['transitions'];
 }
 export interface Context { issueKey?: string; projectKey?: string }
 export type CompareResult = 'fixed' | 'carried';
@@ -151,7 +151,7 @@ export const api = {
   },
   async askCutDirector(issueKey: string, time: string) {
     await (await bridge()).rovo.open({ type: 'forge', agentName: 'Cut Director', agentKey: 'cut-director',
-      prompt: `What do the reviewers disagree on at ${time} in ${issueKey}? Check any linked guideline.` });
+      prompt: `Reconcile the conflicting notes at ${time} on ${issueKey}. Cite each note with its cut, SMPTE timecode, and Jira sub-task key or note ID, check any linked Confluence guideline, and ask the responsible reviewer which instruction to keep.` });
   },
   attachment: (issueKey: string, file: AttachmentSource, signal: AbortSignal, report?: ReportProgress) =>
     attachments.blob(issueKey, file, signal, report),

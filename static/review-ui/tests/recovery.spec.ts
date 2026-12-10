@@ -183,3 +183,15 @@ test('preserves healthy staged playback and clears removed footage from the play
   await expect(triage.getByRole('img')).toHaveCount(0);
   await expect(triage.getByRole('button', { name: 'Mark fixed' })).toHaveCount(0);
 });
+
+test('distinguishes Jira Done status from an unapproved newer cut at 340 px', async ({ page }) => {
+  await page.setViewportSize({ width: 340, height: 850 });
+  const v2: Version = { ...bundled, id: 'cut-v2', label: 'Cut v2', ref: 'coverline-desk-v2' };
+  const { data } = await issueFixture(page, [bundled, v2], 'light');
+  data.status = 'Accepted';
+  data.statusCategory = 'done';
+  await page.goto(issue);
+  await expect(page.getByText('Jira: Accepted', { exact: true })).toBeVisible();
+  await expect(page.getByText('Jira status is Accepted, but Cut v2 is not approved yet. New cuts require fresh sign-offs.')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(340);
+});

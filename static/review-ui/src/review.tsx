@@ -59,19 +59,29 @@ const formats = [
   { label: 'Markdown fix list', extension: 'md', type: 'text/markdown', export: exportFixList },
 ];
 
-function exportMarkers(format: typeof formats[number], version: Version, notes: Note[], title: string) {
-  const content = format.export(notes, { fps: version.fps, dropFrame: version.dropFrame, title });
+function exportMarkers(format: typeof formats[number], version: Version, notes: Note[], title: string, oneHourStart = false) {
+  const startFrame = oneHourStart ? parseTimecode(version.dropFrame ? '01:00:00;00' : '01:00:00:00', version.fps) : 0;
+  const content = format.export(notes, { fps: version.fps, dropFrame: version.dropFrame, title, startFrame });
   download(`framemark-${version.id}.${format.extension}`, new Blob([content], { type: `${format.type};charset=utf-8` }));
 }
 
 function ExportMenu({ version, notes, title }: { version?: Version; notes: Note[]; title: string }) {
   const { details, close } = useDetailsDismiss(false);
+  const [oneHourStart, setOneHourStart] = useState(false);
   if (!version) return null;
+  const zeroLabel = version.dropFrame ? '00:00:00;00' : '00:00:00:00';
+  const oneHourLabel = version.dropFrame ? '01:00:00;00' : '01:00:00:00';
   return <details className="export-menu" {...details}>
     <summary className="button"><Download size={16} /> Export markers <ChevronDown size={13} /></summary>
     <div className="export-options">
+      <label className="export-offset">Start TC
+        <select aria-label="Export start timecode" value={oneHourStart ? '1h' : '0'} onChange={(event) => setOneHourStart(event.target.value === '1h')}>
+          <option value="0">{zeroLabel}</option>
+          <option value="1h">{oneHourLabel}</option>
+        </select>
+      </label>
       {formats.map((format) => <button type="button" key={format.extension} onClick={() => {
-        exportMarkers(format, version, notes, title);
+        exportMarkers(format, version, notes, title, oneHourStart);
         close();
       }}>{format.label}</button>)}
     </div>
@@ -310,6 +320,7 @@ function ReviewPage({ initial, onProject }: { initial: Review; onProject: () => 
       setActiveId(added.id);
       setJump(undefined);
       setLocalDraft(undefined);
+      setApprovalFile(undefined);
       setAnnouncement('Cut ready for review.');
       await refreshGate();
     } catch (failure) { setError(errorMessage(failure)); }
@@ -426,7 +437,7 @@ function ReviewPage({ initial, onProject }: { initial: Review; onProject: () => 
     {announcement && <p className="notice success" role="status"><Check size={16} /> {announcement}</p>}
     {compact && triageDrawer}
     {latest && <DecisionView review={review} latest={latest} busy={busy} playingLatest={!!watchingLatest}
-      triageCount={triage.length} triageHasBlockers={triage.some(({ note }) => note.priority === 'P0')}
+      attached={!!approvalFile} triageCount={triage.length} triageHasBlockers={triage.some(({ note }) => note.priority === 'P0')}
       onTriage={() => setTriageOpen(true)} onNote={reviewBlocker}
       onLatest={() => openCut(latest.id)} onRefresh={() => void checkReady()} onTransition={transition}
       onNextCut={() => void perform(async () => {
@@ -460,6 +471,7 @@ function ReviewPage({ initial, onProject }: { initial: Review; onProject: () => 
             {file.name}{file.playable ? '' : ' (unavailable or over 50 MiB)'}</option>)}
         </select>}
         <button className="button" disabled={busy} onClick={() => input.current?.click()}><Upload size={16} /> Open local video</button>
+        {!standalone && <button className="text-button" type="button" disabled={busy} onClick={() => void checkReady()}>Refresh Jira attachments</button>}
       </div>
       <p>Attach a video in Jira to share it with reviewers. Local videos require each reviewer to open a matching copy.</p>
     </details>

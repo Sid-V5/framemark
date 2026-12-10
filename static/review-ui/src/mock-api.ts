@@ -12,7 +12,7 @@ const demo: Omit<Review, 'approval'> = {
   id: 'coverline-launch',
   issueKey: 'VDK-24',
   title: 'Coverline Desk launch video',
-  demo: true, canEditRoles: true, status: 'In Review', transitions: [{ id: '31', name: 'Clear for launch', destination: 'Accepted' }],
+  demo: true, canEditRoles: true, status: 'In Review', statusCategory: 'indeterminate', transitions: [{ id: '31', name: 'Clear for launch', destination: 'Accepted' }],
   versions: [1, 2, 3].map((index) => ({
     id: `cut-v${index}`, assetId: 'coverline-launch', label: `Cut v${index}`, sourceKind: 'bundled',
     ref: `coverline-desk-v${index}`, fps: 24, durationMs: 30_000, width: 1280, height: 720,
@@ -225,6 +225,7 @@ export const mockApi = {
     const transition = review.transitions?.find(({ id }) => id === transitionId);
     if (!gate.allowed || !transition) throw new Error(gate.message ?? 'Jira could not run this transition.');
     review.status = transition.destination;
+    review.statusCategory = 'done';
     review.transitions = [];
     return this.getReview(issueKey);
   },

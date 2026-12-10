@@ -8,9 +8,9 @@ import { errorMessage } from './ui';
 
 type Transition = GateSetup['transitions'][number];
 
-export function DecisionView({ review, latest, busy, playingLatest, triageCount, triageHasBlockers, onTriage, onNote, onLatest,
+export function DecisionView({ review, latest, busy, playingLatest, attached, triageCount, triageHasBlockers, onTriage, onNote, onLatest,
   onSign, onEdit, onAttach, onTransition, onRefresh, onNextCut }: {
-  review: Review; latest: Version; busy: boolean; playingLatest: boolean; triageCount: number; triageHasBlockers: boolean;
+  review: Review; latest: Version; busy: boolean; playingLatest: boolean; attached?: boolean; triageCount: number; triageHasBlockers: boolean;
   onTriage: () => void; onNote: (note: ReviewNote) => void; onLatest: () => void; onSign: (roleId: string) => void;
   onEdit: (roles: ReviewRole[]) => Promise<void>; onAttach: () => void; onTransition: (transition: Transition) => void;
   onRefresh: () => void; onNextCut: () => void;
@@ -33,7 +33,9 @@ export function DecisionView({ review, latest, busy, playingLatest, triageCount,
           : role ? { label: `Sign off as ${role.name}`, run: () => onSign(role.id) }
             : gate.allowed && transition ? { label: transition.name, run: () => onTransition(transition) }
               : gate.allowed && !!review.transitions?.length ? { label: 'Choose Jira transition', run: () => setChoosing(!choosing) }
-                : triageCount ? { label: triageLabel, run: onTriage } : undefined;
+                : gate.allowed && !attached ? { label: 'Attach approval record', run: onAttach }
+                  : !gate.allowed && triageCount ? { label: triageLabel, run: onTriage } : undefined;
+  const statusDiverged = review.statusCategory === 'done' && !gate.allowed;
   return <section className="decision-panel" aria-label="Release decision">
     <div className="decision-top">
       <div>
@@ -47,6 +49,7 @@ export function DecisionView({ review, latest, busy, playingLatest, triageCount,
       </div>
       {action && <button className="button primary" disabled={busy} onClick={action.run}>{action.label}</button>}
     </div>
+    {statusDiverged && <p className="decision-banner" role="status">Jira status is {review.status ?? 'Done'}, but {latest.label} is not approved yet. New cuts require fresh sign-offs.</p>}
     {supersededCut && <p className="decision-banner" role="status">{latest.label} is now current. Sign-offs on earlier cuts,
       including {supersededCut.label}, are superseded.</p>}
     {!!gate.blockers.length && <ul className="decision-blockers">
@@ -82,7 +85,7 @@ export function DecisionView({ review, latest, busy, playingLatest, triageCount,
       {!!triageCount && action?.run !== onTriage && <button className="text-button" disabled={busy} onClick={onTriage}>{triageLabel}</button>}
       {nextDemo && action?.run !== onNextCut && <button className="text-button" disabled={busy}
         onClick={onNextCut}>Load demo Cut v{nextDemo}</button>}
-      {gate.allowed && <button className="text-button" disabled={busy} onClick={onAttach}>Attach approval record</button>}
+      {gate.allowed && action?.run !== onAttach && <button className="text-button" disabled={busy} onClick={onAttach}>Attach approval record</button>}
     </div>
     {editing && <RoleEditor roles={gate.roles} issueKey={review.issueKey} onCancel={() => setEditing(false)} onSave={async (roles) => {
       await onEdit(roles);

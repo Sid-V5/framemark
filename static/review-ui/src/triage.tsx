@@ -99,7 +99,7 @@ export function TriageDrawer({ open, compact, items, target, load, unavailable, 
       const time = frame === undefined ? undefined : formatTimecode(frame, target.fps, target.dropFrame);
       const shift = frame === undefined ? 0 : (frameToMs(frame, target.fps) - note.tInMs) / 1000;
       const verdict = finding ?? (!match ? 'Scanning frames…' : !time ? 'Shot not found'
-        : match.changed ? 'Region changed. Review the evidence.' : `Likely still present at ${time} (${match.match}% match, ${shift > 0 ? '+' : ''}${shift.toFixed(1)} s)`);
+        : match.changed ? 'Region changed. Review the evidence.' : `Region unchanged at ${time} (${match.match}% match, ${shift > 0 ? '+' : ''}${shift.toFixed(1)} s)`);
       return <article className="triage-note" key={note.id} aria-label={note.subtaskKey ?? note.body}>
         <div className="triage-note-heading"><strong>{note.priority}{note.subtaskKey && ` · ${note.subtaskKey}`}</strong>
           <span role="status">{verdict}</span></div>
@@ -123,7 +123,7 @@ export function TriageDrawer({ open, compact, items, target, load, unavailable, 
   return <section className="review-drawer" aria-label="Re-cut triage">
     <div className="drawer-heading"><h2 ref={heading} tabIndex={compact ? -1 : undefined}>Re-cut triage · {target.label}</h2>
       <button className="text-button" onClick={close}>Close triage</button></div>
-    {!compact && <p>Check the two frames before you carry a note or mark it fixed.</p>}
+    {!compact && <p>Check both frames and play back timed notes before carrying a note or marking it fixed.</p>}
     {!items.length && <p role="status">All earlier notes have been reviewed on this cut.</p>}
     {download && <VideoDownload progress={download.progress} label={`Downloading ${download.cut.label}`} />}
     {!!errors.size && <button className="text-button" onClick={() => setAttempt((value) => value + 1)}>Retry frame scan</button>}

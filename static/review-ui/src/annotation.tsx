@@ -98,8 +98,18 @@ export function Annotation({ tool, notes, selectedId, timeMs, category, draft, a
   }, [tool]);
 
   useEffect(() => {
-    const visible = notes.filter((note) => note.shape && timeMs >= note.tInMs - 500 && timeMs <= note.tOutMs + 500)
-      .slice(0, 12).map((note) => ({ note, active: note.id === selectedId || (timeMs >= note.tInMs && timeMs <= note.tOutMs) }));
+    const visible = notes.filter((note) => {
+      if (!note.shape) return false;
+      if (note.id === selectedId) return timeMs >= note.tInMs - 500 && timeMs <= note.tOutMs + 500;
+      return note.tOutMs > note.tInMs
+        ? timeMs >= note.tInMs && timeMs < note.tOutMs
+        : timeMs >= note.tInMs - 500 && timeMs <= note.tOutMs + 500;
+    }).slice(0, 12).map((note) => ({
+      note,
+      active: note.id === selectedId || (note.tOutMs > note.tInMs
+        ? timeMs >= note.tInMs && timeMs < note.tOutMs
+        : Math.abs(timeMs - note.tInMs) < 1),
+    }));
     const staged = preview ?? draft;
     const marker = interactive ? cursor : undefined;
     const color = staged || marker ? categoryColors[category] : undefined;
