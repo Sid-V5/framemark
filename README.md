@@ -84,8 +84,6 @@ Cut v2 fixes the title, privacy blur, caption, disclaimer timing, and audio, but
 
 - [Judge walkthrough](docs/JUDGES.md)
 - [Deploy and Marketplace variants](docs/DEPLOY.md)
-- [Devpost story](docs/DEVPOST_STORY.md)
-- [Demo video script](docs/VIDEO_SCRIPT.md)
 - [Performance measurements](docs/PERF.md)
 - [External MCP skill](skills/SKILL.md)
 
