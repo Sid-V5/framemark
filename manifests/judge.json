@@ -1,0 +1,8 @@
+{
+  "appId": "ari:cloud:ecosystem::app/6a2ac37f-8d70-4552-98b0-4fd1f9459d47",
+  "appNameSuffix": " (Judge)",
+  "compatibility": {
+    "jira": { "required": true },
+    "confluence": { "required": false }
+  }
+}

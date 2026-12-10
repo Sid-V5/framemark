@@ -1,0 +1,237 @@
+[
+  {
+    "id": "brand",
+    "versionId": "cut-v1",
+    "issueKey": "VDK-24",
+    "subtaskKey": "VDK-25",
+    "tInMs": 4500,
+    "tOutMs": 9000,
+    "frame": 108,
+    "region": {
+      "x": 0.05,
+      "y": 0.43,
+      "width": 0.63,
+      "height": 0.2
+    },
+    "shape": {
+      "kind": "rect",
+      "bounds": {
+        "x": 0.05,
+        "y": 0.43,
+        "width": 0.63,
+        "height": 0.2
+      }
+    },
+    "body": "Brand: Correct \"Coverlien Desk\" to \"Coverline Desk\" on the title card.",
+    "priority": "P1",
+    "category": "brand",
+    "status": "open",
+    "authorAccountId": "demo-reviewer",
+    "createdAt": "2026-12-09T00:00:00Z",
+    "history": []
+  },
+  {
+    "id": "privacy",
+    "versionId": "cut-v1",
+    "issueKey": "VDK-24",
+    "subtaskKey": "VDK-26",
+    "tInMs": 9000,
+    "tOutMs": 21000,
+    "frame": 216,
+    "region": {
+      "x": 0.51,
+      "y": 0.49,
+      "width": 0.39,
+      "height": 0.07
+    },
+    "shape": {
+      "kind": "rect",
+      "bounds": {
+        "x": 0.51,
+        "y": 0.49,
+        "width": 0.39,
+        "height": 0.07
+      }
+    },
+    "body": "Security/Privacy: Blur the customer email and the internal Slack channel throughout this shot.",
+    "priority": "P0",
+    "category": "privacy",
+    "status": "open",
+    "authorAccountId": "demo-reviewer",
+    "createdAt": "2026-12-09T00:00:00Z",
+    "history": []
+  },
+  {
+    "id": "caption",
+    "versionId": "cut-v1",
+    "issueKey": "VDK-24",
+    "subtaskKey": "VDK-27",
+    "tInMs": 12000,
+    "tOutMs": 13500,
+    "frame": 288,
+    "region": {
+      "x": 0.19,
+      "y": 0.83,
+      "width": 0.62,
+      "height": 0.13
+    },
+    "shape": {
+      "kind": "rect",
+      "bounds": {
+        "x": 0.19,
+        "y": 0.83,
+        "width": 0.62,
+        "height": 0.13
+      }
+    },
+    "body": "Localization: Correct \"ticktes\" to \"tickets\" and give this line more time. It reads at 23.3 characters per second.",
+    "priority": "P2",
+    "category": "caption",
+    "status": "open",
+    "authorAccountId": "demo-reviewer",
+    "createdAt": "2026-12-09T00:00:00Z",
+    "history": []
+  },
+  {
+    "id": "legal",
+    "versionId": "cut-v1",
+    "issueKey": "VDK-24",
+    "subtaskKey": "VDK-28",
+    "tInMs": 21000,
+    "tOutMs": 21750,
+    "frame": 504,
+    "region": {
+      "x": 0.057,
+      "y": 0.78,
+      "width": 0.39,
+      "height": 0.056
+    },
+    "shape": {
+      "kind": "rect",
+      "bounds": {
+        "x": 0.057,
+        "y": 0.78,
+        "width": 0.39,
+        "height": 0.056
+      }
+    },
+    "body": "Legal: Keep the \"Beta access. Features may change.\" disclaimer on screen for at least 3 seconds.",
+    "priority": "P0",
+    "category": "legal",
+    "status": "open",
+    "authorAccountId": "demo-reviewer",
+    "createdAt": "2026-12-09T00:00:00Z",
+    "history": []
+  },
+  {
+    "id": "creative",
+    "versionId": "cut-v1",
+    "issueKey": "VDK-24",
+    "subtaskKey": "VDK-29",
+    "tInMs": 21000,
+    "tOutMs": 21750,
+    "frame": 504,
+    "region": {
+      "x": 0.057,
+      "y": 0.78,
+      "width": 0.39,
+      "height": 0.056
+    },
+    "shape": {
+      "kind": "rect",
+      "bounds": {
+        "x": 0.057,
+        "y": 0.78,
+        "width": 0.39,
+        "height": 0.056
+      }
+    },
+    "body": "Creative: Remove the beta disclaimer from the pricing card. It competes with the price.",
+    "priority": "P2",
+    "category": "edit",
+    "status": "open",
+    "authorAccountId": "demo-reviewer",
+    "createdAt": "2026-12-09T00:00:00Z",
+    "history": []
+  },
+  {
+    "id": "price",
+    "versionId": "cut-v1",
+    "issueKey": "VDK-24",
+    "subtaskKey": "VDK-30",
+    "tInMs": 22000,
+    "tOutMs": 24000,
+    "frame": 528,
+    "region": {
+      "x": 0.05,
+      "y": 0.34,
+      "width": 0.26,
+      "height": 0.27
+    },
+    "shape": {
+      "kind": "rect",
+      "bounds": {
+        "x": 0.05,
+        "y": 0.34,
+        "width": 0.26,
+        "height": 0.27
+      }
+    },
+    "body": "Product Marketing: Replace $18 with the approved launch price of $24 per seat per month.",
+    "priority": "P0",
+    "category": "legal",
+    "status": "open",
+    "authorAccountId": "demo-reviewer",
+    "createdAt": "2026-12-09T00:00:00Z",
+    "history": []
+  },
+  {
+    "id": "audio",
+    "versionId": "cut-v1",
+    "issueKey": "VDK-24",
+    "subtaskKey": "VDK-31",
+    "tInMs": 24000,
+    "tOutMs": 26000,
+    "frame": 576,
+    "region": null,
+    "shape": null,
+    "body": "Creative: Extend the music through the two seconds of silence before the call to action.",
+    "priority": "P1",
+    "category": "audio",
+    "status": "open",
+    "authorAccountId": "demo-reviewer",
+    "createdAt": "2026-12-09T00:00:00Z",
+    "history": []
+  },
+  {
+    "id": "cta",
+    "versionId": "cut-v2",
+    "issueKey": "VDK-24",
+    "subtaskKey": "VDK-32",
+    "tInMs": 26000,
+    "tOutMs": 30000,
+    "frame": 624,
+    "region": {
+      "x": 0.06,
+      "y": 0.64,
+      "width": 0.49,
+      "height": 0.11
+    },
+    "shape": {
+      "kind": "rect",
+      "bounds": {
+        "x": 0.06,
+        "y": 0.64,
+        "width": 0.49,
+        "height": 0.11
+      }
+    },
+    "body": "Product Marketing: The end card says veyldock.example/coverline-ready. Use veyldock.example/coverline-desk.",
+    "priority": "P1",
+    "category": "edit",
+    "status": "open",
+    "authorAccountId": "demo-reviewer",
+    "createdAt": "2026-12-09T00:00:00Z",
+    "history": []
+  }
+]

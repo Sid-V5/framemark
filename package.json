@@ -1,0 +1,47 @@
+{
+  "name": "framemark",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "static/review-ui"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @framemark/review-ui",
+    "build": "npm run build -w @framemark/core && npm run build:backend && npm run build -w @framemark/review-ui",
+    "build:backend": "tsc --noEmit -p tsconfig.json",
+    "build:forge": "npm run build -w @framemark/core && npm run build:backend && npm run build:forge -w @framemark/review-ui",
+    "variant:judge": "node scripts/variant.mjs judge",
+    "variant:marketplace": "node scripts/variant.mjs marketplace",
+    "test": "npm run test -w @framemark/core && npm run test:forge && npm run test -w @framemark/review-ui",
+    "test:forge": "vitest run --config vitest.forge.config.ts --configLoader runner",
+    "test:core": "npm run test -w @framemark/core",
+    "test:e2e": "npm run test -w @framemark/review-ui",
+    "generate:demo": "node demo-assets/generate.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/events": "^3.0.12",
+    "@forge/resolver": "^2.0.2",
+    "@forge/sql": "^4.0.12",
+    "@framemark/core": "^0.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "@forge/manifest": {
+      "glob": {
+        ".": "14.0.6",
+        "minimatch": "11.0.10"
+      }
+    },
+    "prosemirror-view": "1.42.3"
+  }
+}
