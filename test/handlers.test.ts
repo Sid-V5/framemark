@@ -121,8 +121,12 @@ beforeEach(async () => {
       permissions: { EDIT_ISSUES: { havePermission: true }, TRANSITION_ISSUES: { havePermission: true },
         ADMINISTER: { havePermission: true }, CREATE_ATTACHMENTS: { havePermission: true } },
     });
-    if (path.endsWith('/user/bulk')) return json({ isLast: true, values: new URL(url, site).searchParams.getAll('accountId')
-      .map((accountId) => ({ accountId, displayName: 'Launch Reviewer' })) });
+    if (path.endsWith('/user/bulk')) {
+      const ids = new URL(url, site).searchParams.getAll('accountId');
+      // Jira answers 400 when an account ID repeats.
+      if (new Set(ids).size !== ids.length) return json({ errorMessages: ['duplicated accountIDs'] }, 400);
+      return json({ isLast: true, values: ids.map((accountId) => ({ accountId, displayName: 'Launch Reviewer' })) });
+    }
     if (path.endsWith('/search/jql')) {
       const marker = /labels = "([^"]+)"/.exec(JSON.parse(String(options?.body)).jql)?.[1];
       return json({ issues: [...jiraIssues.values()].filter(({ fields }) => !marker || fields.labels?.includes(marker)), isLast: true });
@@ -820,6 +824,7 @@ describe('Forge review handlers', () => {
     expect(uploads).toHaveLength(1);
     expect(Buffer.from(uploads[0]?.[1]?.body as ArrayBuffer).toString()).toContain('Before: Cut v1 at 00:00:22:00 (frame 528). After: Cut v3 at 00:00:20:00');
     expect(Buffer.from(uploads[0]?.[1]?.body as ArrayBuffer).toString()).toContain('Keep the three-second disclosure.');
+    expect(Buffer.from(uploads[0]?.[1]?.body as ArrayBuffer).toString()).toContain(`Product Marketing: Launch Reviewer (${issueContext.accountId})`);
     expect((await review()).approval.signOffHistory).toEqual(expect.arrayContaining([
       expect.objectContaining({ versionId: 'cut-v1', supersededBy: 'cut-v2' }),
     ]));

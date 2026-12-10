@@ -74,7 +74,9 @@ export async function requireEdit(issueKey: string) {
   if (!response.permissions.EDIT_ISSUES?.havePermission) throw new Error('You need Edit work items permission to make this change.');
 }
 
-export async function reviewerNames(accountIds: string[]) {
+export async function reviewerNames(ids: string[]) {
+  // Jira rejects a bulk lookup that repeats an account ID, and one person often signs several roles.
+  const accountIds = [...new Set(ids)];
   const names = new Map<string, string>();
   const batchSize = 24;
   try {
