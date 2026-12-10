@@ -299,6 +299,17 @@ describe('Forge review handlers', () => {
     expect(await validate()).toEqual({ result: false, errorMessage: 'Register a cut in FrameMark before approving.' });
   });
 
+  it('lets FrameMark note sub-tasks pass a gate on a shared workflow', async () => {
+    jiraIssues.set(issue.id, structuredClone(issue));
+    await addAttachment();
+    const note = await resolvers.createNote(trackedNote);
+    expect(note).toMatchObject({ tracking: 'subtask' });
+    const subtask = [...jiraIssues.values()].at(-1)!;
+    expect(await validateApproval({ issue: { id: subtask.id, key: subtask.key }, user: { accountId: issueContext.accountId } }))
+      .toEqual({ result: true });
+    expect(await validate()).toMatchObject({ result: false });
+  });
+
   it('checks a fresh gate snapshot after the validator Jira read', async () => {
     jiraIssues.set(issue.id, structuredClone(issue));
     await addAttachment();
