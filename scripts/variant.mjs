@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const [variant, ...extraArgs] = process.argv.slice(2);
-if (!['judge', 'marketplace'].includes(variant) || extraArgs.length) {
-  console.error('Usage: node scripts/variant.mjs <judge|marketplace>');
+if (!['sharing', 'marketplace'].includes(variant) || extraArgs.length) {
+  console.error('Usage: node scripts/variant.mjs <sharing|marketplace>');
   process.exit(1);
 }
 

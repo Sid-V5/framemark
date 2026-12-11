@@ -12,11 +12,11 @@ Frame.io and Filestage compare video versions, and Ziflow can update Jira work i
 2. **Jira sub-task keys survive re-cuts:** Deterministic browser-side perceptual fingerprinting with shot-boundary alignment matches shifted shots on Cut v2 and carries the exact Jira sub-task key forward with its origin timecode.
 3. **Cryptographic Jira workflow gating:** A native `jira:workflowValidator` enforces zero open P0s and per-role sign-offs bound to the latest cut's ID and SHA-256 hash directly inside Jira's release transition.
 
-## Judge in Jira Cloud
+## Getting started in Jira Cloud
 
-1. Install FrameMark via the submission sharing link on a Jira Cloud site and create a disposable **company-managed** project (required for workflow validators).
+1. Install FrameMark on a Jira Cloud site and open or create a **company-managed** project (required for workflow validators).
 2. Open **FrameMark** in project navigation (under **More** on a new project), inspect **Project setup check**, click **Load launch demo**, then **Open review**.
-3. Follow [docs/JUDGES.md](docs/JUDGES.md) to publish **FrameMark approval gate** on a dedicated launch workflow transition in Jira's new workflow editor and replay the full 5-minute loop (Cut v1 conflict -> Cut v2 auto-matched `$18` carry -> native Jira refusal -> Cut v3 fixes, 3 role sign-offs, native Jira acceptance, and attached SHA-256 approval record).
+3. Follow [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) to publish **FrameMark approval gate** on a dedicated launch workflow transition in Jira's new workflow editor and run through the full loop (Cut v1 conflict -> Cut v2 auto-matched `$18` carry -> native Jira refusal -> Cut v3 fixes, 3 role sign-offs, native Jira acceptance, and attached SHA-256 approval record).
 4. To test beyond the bundled demo, attach any browser-supported constant-frame-rate (CFR) H.264 MP4 up to **50 MiB** to a Jira work item and open it through **Add cut** (or drop a local video file directly into the player).
 
 ## Forge architecture
@@ -82,7 +82,7 @@ Cut v2 fixes the title, privacy blur, caption, disclaimer timing, and audio, but
 
 ## Documentation
 
-- [Judge walkthrough](docs/JUDGES.md)
+- [Walkthrough](docs/WALKTHROUGH.md)
 - [Deploy and Marketplace variants](docs/DEPLOY.md)
 - [Performance measurements](docs/PERF.md)
 - [External MCP skill](skills/SKILL.md)

@@ -206,7 +206,7 @@ node static/review-ui/measure-performance.mjs after
 
 Raw counts, inventory data, and screenshots are in the before and after subdirectories of test-results/perf.
 
-## Judge follow-up: 50 MiB cold attachment
+## 50 MiB cold attachment loading
 
 The player reports bytes received and the total while it downloads a Jira video. It counts only validated chunks, including chunks already in the in-memory cache. At the 50 MiB ceiling, a cold load uses 160 range requests of 320 KiB each, with up to four in flight. The player starts once the browser can decode the assembled Blob. Imports and comparison downloads also show progress.
 

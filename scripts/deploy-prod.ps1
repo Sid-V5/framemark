@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
-# Deploys the judge build to the production environment that the sharing link installs.
+# Deploys the shared install build to the production environment.
 # The token is read hidden and lives only in this PowerShell process.
 if (-not $env:FORGE_EMAIL) { $env:FORGE_EMAIL = Read-Host 'Atlassian account email' }
 if (-not $env:FORGE_API_TOKEN) {
@@ -13,8 +13,8 @@ if (-not $env:FORGE_API_TOKEN) {
 forge whoami
 if ($LASTEXITCODE -ne 0) { throw 'login check failed: check the email and token' }
 
-Write-Host '== 1/4 judge manifest and build ==' -ForegroundColor Cyan
-npm.cmd run variant:judge
+Write-Host '== 1/4 manifest and build ==' -ForegroundColor Cyan
+npm.cmd run variant:sharing
 if ($LASTEXITCODE -ne 0) { throw 'manifest variant failed' }
 npm.cmd run build:forge
 if ($LASTEXITCODE -ne 0) { throw 'build failed' }

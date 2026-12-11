@@ -4,33 +4,33 @@ Run these steps from the repository root with a Node.js version supported by the
 
 ## Manifest sources
 
-`npm run variant:judge` and `npm run variant:marketplace` both replace the root `manifest.yml`. Edit [the shared template](../manifests/template.yml) for changes that apply to both apps. Save each registered Forge app ID in its own [judge](../manifests/judge.json) or [Marketplace](../manifests/marketplace.json) override so it survives regeneration.
+`npm run variant:sharing` and `npm run variant:marketplace` both replace the root `manifest.yml`. Edit [the shared template](../manifests/template.yml) for changes that apply to both apps. Save each registered Forge app ID in its own [sharing](../manifests/sharing.json) or [Marketplace](../manifests/marketplace.json) override so it survives regeneration.
 
 The suffix in each override identifies the registration in Developer Console. Use the name printed by the generator when registering an app or renaming it in Developer Console. Both registrations use the same Jira module titles. [Manage your Forge apps](https://developer.atlassian.com/platform/forge/manage-your-apps/)
 
-## Judge variant
+## Direct sharing variant
 
-1. Run `npm run variant:judge`. For an existing registration, save its app ID in `manifests/judge.json`. For a new registration, run `forge register "FrameMark (Judge)"`, then copy the `app.id` that Forge writes to `manifest.yml` into `manifests/judge.json`.
+1. Run `npm run variant:sharing`. For an existing registration, save its app ID in `manifests/sharing.json`. For a new registration, run `forge register "FrameMark"`, then copy the `app.id` that Forge writes to `manifest.yml` into `manifests/sharing.json`.
 2. Regenerate, check the printed app ID, and deploy the unlicensed app to production.
 
    ```sh
-   npm run variant:judge
+   npm run variant:sharing
    npm run build:forge
    forge lint
    forge deploy --environment production
    ```
 
-3. Open [Atlassian Developer Console](https://developer.atlassian.com/console/myapps/), select the judge registration, then go to **Distribution → Distribution controls → Edit**. Select **Sharing**, fill in the distribution details, and save. Select **Jira** as the only app for the installation link and copy the link.
+3. Open [Atlassian Developer Console](https://developer.atlassian.com/console/myapps/), select the sharing registration, then go to **Distribution → Distribution controls → Edit**. Select **Sharing**, fill in the distribution details, and save. Select **Jira** as the only app for the installation link and copy the link.
 4. Have the site admin open the link, select their Jira Cloud site, review the requested access and confirm the install. Follow [Add the approval gate](#add-the-approval-gate) on that site. [Forge Sharing instructions](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app)
 
-The judge manifest retains optional Confluence compatibility for the guideline demo. The Jira-only link installs the base review workflow. The Confluence demo requires a separate connection on a site with Confluence. [Judge walkthrough](JUDGES.md#optional-checks)
+The sharing manifest retains optional Confluence compatibility for the guideline demo. The Jira-only link installs the base review workflow. The Confluence demo requires a separate connection on a site with Confluence. [Walkthrough](WALKTHROUGH.md#optional-checks)
 
 ### Development preview
 
-With the judge registration selected, build and install on a site you administer.
+With the sharing registration selected, build and install on a site you administer.
 
 ```sh
-npm run variant:judge
+npm run variant:sharing
 npm run build:forge
 forge lint
 forge deploy --environment development
@@ -42,7 +42,7 @@ For a provisioned Rovo demo site, use `forge site provision` and pass `--demo-si
 
 ## Marketplace variant
 
-1. Run `npm run variant:marketplace`. For a new registration, run `forge register "FrameMark (Marketplace)"` and copy the new `app.id` from `manifest.yml` into `manifests/marketplace.json`, replacing `ari:cloud:ecosystem::app/REPLACE_ME_MARKETPLACE`. If this variant already has a registration, save its ID in the override and skip registration. Confirm it differs from the judge ID. [Forge register](https://developer.atlassian.com/platform/forge/cli-reference/register/)
+1. Run `npm run variant:marketplace`. For a new registration, run `forge register "FrameMark (Marketplace)"` and copy the new `app.id` from `manifest.yml` into `manifests/marketplace.json`. If this variant already has a registration, save its ID in the override and skip registration. Confirm it differs from the sharing ID. [Forge register](https://developer.atlassian.com/platform/forge/cli-reference/register/)
 2. Regenerate, check the printed app ID, and build and lint the Marketplace app.
 
    ```sh
@@ -76,4 +76,4 @@ After installing either variant, open **FrameMark → Set up approval gate** in 
 
 1. In a company-managed project, go to **Project settings → Workflows** and open the review work item type's dedicated launch workflow in Jira's **new workflow editor**. Select the transition that releases the work, such as **In Review** to **Accepted** (or **Any status → Done** in a disposable test project).
 2. On that transition, choose **Add rule → Validate details**, select **FrameMark approval gate**, and publish the workflow. Reopen the published workflow to confirm the validator appears on that exact transition. Because Jira runs the validator on every work item using that transition, use a dedicated workflow for video reviews so unrelated tasks are not asked to register a cut. [Edit workflow rules](https://support.atlassian.com/jira-cloud-administration/docs/edit-an-issue-workflow/) · [Forge workflow validator](https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-validator/)
-3. Open the FrameMark demo and run the selected transition with the price P0 still open on Cut v2. Jira should show the price sub-task key and missing roles. Verify the fixes on Cut v3, sign all three roles and retry the same transition. [Full demo walkthrough](JUDGES.md)
+3. Open the FrameMark demo and run the selected transition with the price P0 still open on Cut v2. Jira should show the price sub-task key and missing roles. Verify the fixes on Cut v3, sign all three roles and retry the same transition. [Full demo walkthrough](WALKTHROUGH.md)

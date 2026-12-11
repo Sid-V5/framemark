@@ -1,12 +1,12 @@
-# FrameMark judge walkthrough
+# FrameMark walkthrough
 
 ## Jira Cloud prerequisites and one-time setup
 
-The base walkthrough needs Jira Cloud and the FrameMark sharing link from the submission. Use a disposable **company-managed project** with a dedicated workflow for the demo work item type. A Jira administrator installs the app, edits the workflow and publishes it. The replay account needs permission to browse the project, create and edit work items, add comments and attachments, and run the release transition. Enable a sub-task work item type to see the Jira key carry forward. If Jira cannot create sub-tasks, the parent comment and PNG fallback uses Add comments and Create attachments permissions.
+The base walkthrough needs Jira Cloud and the FrameMark installation link. Use a disposable **company-managed project** with a dedicated workflow for the demo work item type. A Jira administrator installs the app, edits the workflow and publishes it. The replay account needs permission to browse the project, create and edit work items, add comments and attachments, and run the release transition. Enable a sub-task work item type to see the Jira key carry forward. If Jira cannot create sub-tasks, the parent comment and PNG fallback uses Add comments and Create attachments permissions.
 
 Time installation and workflow setup separately. Start the five-minute replay after the gate is published and the demo is open.
 
-1. Open the submission's sharing link, select the Jira site and confirm installation. Open **FrameMark** in the test project's tabs. On a new project it is under **More**. Check **Project setup check**, select **Load launch demo**, then **Open review**. On the work item, open the panel from the app icon under the title and choose **FrameMark**. Use a fresh demo for the three-role replay.
+1. Open the FrameMark installation link, select the Jira site and confirm installation. Open **FrameMark** in the test project's tabs. On a new project it is under **More**. Check **Project setup check**, select **Load launch demo**, then **Open review**. On the work item, open the panel from the app icon under the title and choose **FrameMark**. Use a fresh demo for the three-role replay.
 2. In **Project settings → Workflows**, open the demo work item type's workflow in Jira's **new workflow editor**. Select the exact transition that releases the work, such as **Clear for launch** to **Accepted**. On a new Kanban project the **Any status → Done** transition works. FrameMark's own note sub-tasks pass the gate, so a shared workflow still lets reviewers close them.
 3. On the selected transition choose **Add rule → Validate details → FrameMark approval gate** and publish. Reopen the published workflow and confirm the validator is attached to that same transition. Jira checks every work item that uses the transition. A work item without a registered cut is rejected with **Register a cut in FrameMark before approving.** [Jira workflow validator documentation](https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-validator/)
 

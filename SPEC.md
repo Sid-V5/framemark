@@ -1,11 +1,11 @@
-# FrameMark architecture summary (Codegeist 2026)
+# FrameMark architecture
 
 **Category:** Apps for Business Teams (Brand, Legal, Product Marketing, Creative Ops).
 **Summary:** Frame-accurate video review and native release gating inside Jira Cloud. Notes pin to SMPTE timecodes, P0/P1 blockers create Jira sub-tasks with annotated frame PNGs, deterministic browser-side fingerprinting carries notes across re-cuts without losing their Jira key, a `jira:workflowValidator` refuses release transitions until the latest cut is signed off by all required roles with zero open P0s, and Rovo Cut Director reconciles conflicting notes against linked Confluence guidelines.
 
-## Judge path (company-managed Jira Cloud site, no Confluence/Rovo required)
+## Quickstart path (company-managed Jira Cloud site, no Confluence or Rovo required)
 
-1. Install via the production sharing link on a Jira Cloud site with a disposable company-managed project.
+1. Install FrameMark on a Jira Cloud site with a company-managed project.
 2. Open **FrameMark** in project navigation (under **More** on a new project), check **Project setup check**, click **Load launch demo**, and open the review work item.
 3. Publish **FrameMark approval gate** under **Validate details** on the release transition in Jira's new workflow editor (dedicated workflow for video reviews).
 4. Replay Cut v1 (draw annotation -> sub-task + PNG, resolve Legal vs Creative conflict), Cut v2 (confirm `$18` shift from `00:00:22:00` to `00:00:20:00` keeping the same Jira key, observe native Jira refusal), and Cut v3 (clear P0s, sign Brand/Legal/Product Marketing, observe native Jira acceptance, attach Markdown approval record).
@@ -21,7 +21,7 @@ framemark/
   src/                  Forge backend (resolvers, workflow validator, sub-task sync trigger, Rovo actions,
                         SQL migrations, preflight, approval setup, GDPR privacy cleanup)
   demo-assets/          FFmpeg generator and 3 bundled 30 s Coverline Desk demo cuts, VTT captions, posters, seed notes
-  manifests/            template.yml + judge.json / marketplace.json (generated into manifest.yml via scripts/variant.mjs)
+  manifests/            template.yml + sharing.json / marketplace.json (generated into manifest.yml via scripts/variant.mjs)
   skills/SKILL.md       Atlassian MCP client instructions for rovo:mcp tools
   site/                 GitHub Pages privacy, terms, and support pages
 ```
@@ -34,4 +34,4 @@ framemark/
 - **Workflow validator:** `jira:workflowValidator` (`src/validator.ts`) passes FrameMark's own note sub-tasks, checks caller Jira access, compares two Forge SQL snapshots around the check, and enforces zero open/unverified P0s plus all required role sign-offs for the latest cut's SHA-256.
 - **Sub-task sync:** `avi:jira:updated:issue` (`src/subtask-status.ts`) syncs Done/reopen status changes back to FrameMark and keeps P0s open (posting a comment) if closed by an unauthorized user.
 - **Rovo and MCP:** `rovo:agent` (`cut-director`) and `rovo:mcp` (`framemark-tools`) share five actions: `get_review_notes`, `detect_note_conflicts`, `check_guidelines`, `draft_editor_fix_list`, and `mark_note_status`.
-- **Distribution:** Judge registration (`manifests/judge.json`) stays on Forge Sharing for judges. Any Atlassian Marketplace submission uses a separate registration (`manifests/marketplace.json`) so the judge sharing link is never disabled.
+- **Distribution:** Direct sharing registration (`manifests/sharing.json`) stays on Forge Sharing. The Atlassian Marketplace listing uses a separate registration (`manifests/marketplace.json`) so direct sharing links remain independent.

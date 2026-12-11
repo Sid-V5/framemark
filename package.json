@@ -14,7 +14,7 @@
     "build": "npm run build -w @framemark/core && npm run build:backend && npm run build -w @framemark/review-ui",
     "build:backend": "tsc --noEmit -p tsconfig.json",
     "build:forge": "npm run build -w @framemark/core && npm run build:backend && npm run build:forge -w @framemark/review-ui",
-    "variant:judge": "node scripts/variant.mjs judge",
+    "variant:sharing": "node scripts/variant.mjs sharing",
     "variant:marketplace": "node scripts/variant.mjs marketplace",
     "test": "npm run test -w @framemark/core && npm run test:forge && npm run test -w @framemark/review-ui",
     "test:forge": "vitest run --config vitest.forge.config.ts --configLoader runner",
