@@ -131,11 +131,35 @@ function guidelineLink(value: unknown, origin: string): string | undefined {
   }
 }
 
-async function linkedPage(issue: JiraIssue) {
-  const response = await api.asUser().requestJira(route`/rest/api/3/issue/${issue.id}?fields=description`);
-  if (!response.ok) return;
-  const data = await response.json();
-  return guidelineLink(data.fields?.description, new URL(issue.self).origin);
+async function siteOrigin(issue: JiraIssue) {
+  const origin = new URL(issue.self).origin;
+  if (origin !== 'https://api.atlassian.com') return origin;
+  try {
+    const response = await api.asUser().requestJira(route`/rest/api/3/serverInfo`);
+    if (response.ok) {
+      const info = await response.json() as { baseUrl?: string };
+      const parsed = info.baseUrl ? URL.parse(info.baseUrl) : null;
+      if (parsed?.protocol === 'https:') return parsed.origin;
+    }
+  } catch { /* Fall back to issue.self origin below. */ }
+  return origin;
+}
+
+async function linkedPage(issue: JiraIssue, origin: string) {
+  const [descRes, remoteRes] = await Promise.all([
+    api.asUser().requestJira(route`/rest/api/3/issue/${issue.id}?fields=description`).catch(() => undefined),
+    api.asUser().requestJira(route`/rest/api/3/issue/${issue.id}/remotelink`).catch(() => undefined),
+  ]);
+  if (descRes?.ok) {
+    const data = await descRes.json();
+    const fromDescription = guidelineLink(data.fields?.description, origin);
+    if (fromDescription) return fromDescription;
+  }
+  if (remoteRes?.ok) {
+    const links = await remoteRes.json();
+    const fromRemote = guidelineLink(links, origin);
+    if (fromRemote) return fromRemote;
+  }
 }
 
 function pageText(value: string) {
@@ -156,16 +180,18 @@ type Guideline = { issueKey: string } & (
 export const checkGuidelines = action<Guideline>(async (payload) => {
   const input = readInput.extend({ pageId: z.string().regex(/^\d{1,30}$/).optional() }).parse(payload);
   const issue = await getIssue(input.issueKey);
-  const pageId = input.pageId ?? await linkedPage(issue);
+  const origin = await siteOrigin(issue);
+  const pageId = input.pageId ?? await linkedPage(issue, origin);
   if (!pageId) return { data: { available: false, issueKey: issue.key },
     markdown: 'No Confluence guideline is linked. Add a same-site Confluence page URL to the Jira description or supply its page ID.' };
   try {
     const response = await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${pageId}?body-format=atlas_doc_format`);
     if (response.ok) {
-      const page = await response.json();
+      const page = await response.json() as { title?: string; body?: { atlas_doc_format?: { value?: string } }; _links?: { base?: string; webui?: string } };
       const text = pageText(page.body?.atlas_doc_format?.value ?? '{}');
       const title = String(page.title ?? 'Guideline');
-      const url = `${new URL(issue.self).origin}/wiki/pages/viewpage.action?pageId=${pageId}`;
+      const webLink = page._links?.base && page._links?.webui ? `${page._links.base.replace(/\/$/, '')}${page._links.webui}` : undefined;
+      const url = webLink && URL.parse(webLink)?.protocol === 'https:' ? webLink : `${origin}/wiki/pages/viewpage.action?pageId=${pageId}`;
       return { data: { available: true, issueKey: issue.key, pageId, title, url, text },
         markdown: `## ${escape(title)}\n\n${text ? escape(text) : 'This page has no readable guideline text.'}\n\n[Confluence guideline](${url})` };
     }

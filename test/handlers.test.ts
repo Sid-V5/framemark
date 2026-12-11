@@ -651,6 +651,36 @@ describe('Forge review handlers', () => {
     expect(await checkGuidelines(input)).toMatchObject({ data: { available: true, text: 'Keep for two seconds.' } });
   });
 
+  it('resolves a linked Confluence guideline when Forge returns api.atlassian.com in issue.self', async () => {
+    await demo();
+    const respond = forge.jira.getMockImplementation()!;
+    forge.jira.mockImplementation((url, options) => {
+      if (url === `/rest/api/3/issue/${issue.key}?fields=summary,project,attachment,labels,creator,status`) {
+        return Promise.resolve(json({ ...issue, self: `https://api.atlassian.com/ex/jira/cloud-1/rest/api/3/issue/${issue.id}` }));
+      }
+      if (url === '/rest/api/3/serverInfo') return Promise.resolve(json({ baseUrl: site }));
+      if (url === `/rest/api/3/issue/${issue.id}?fields=description`) {
+        return Promise.resolve(json({ fields: { description: { type: 'doc', content: [
+          { type: 'inlineCard', attrs: { url: `${site}/wiki/spaces/MAR/pages/4194335/Guidelines` } },
+        ] } } }));
+      }
+      if (url === `/rest/api/3/issue/${issue.id}/remotelink`) return Promise.resolve(json([]));
+      return respond(url, options);
+    });
+    forge.confluence.mockResolvedValueOnce(json({
+      title: 'Launch Guidelines',
+      _links: { base: `${site}/wiki`, webui: '/spaces/MAR/pages/4194335/Guidelines' },
+      body: { atlas_doc_format: { value: JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Keep disclaimer for 3 seconds.' }] }] }) } },
+    }));
+    expect(await checkGuidelines({ issueKey: issue.key })).toMatchObject({
+      ok: true,
+      data: {
+        available: true, pageId: '4194335', title: 'Launch Guidelines',
+        url: `${site}/wiki/spaces/MAR/pages/4194335/Guidelines`, text: 'Keep disclaimer for 3 seconds.',
+      },
+    });
+  });
+
   it('checks project style, create fields, attachments and admin access before the demo', async () => {
     const respond = forge.jira.getMockImplementation()!;
     forge.jira.mockImplementation((url, options) => {
