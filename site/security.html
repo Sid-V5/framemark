@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security Policy | FrameMark</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <span class="wordmark">FrameMark</span>
+      <nav aria-label="FrameMark information">
+        <a href="privacy.html">Privacy</a>
+        <a href="security.html" aria-current="page">Security</a>
+        <a href="support.html">Support</a>
+        <a href="terms.html">Terms</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>Security policy</h1>
+    <p>FrameMark runs entirely on Atlassian Forge (Runs on Atlassian eligible) with zero external network egress in core review. Video attachments, frame PNG snapshots, and approval records remain in your Jira Cloud site; review metadata and SHA-256 cut signatures are stored in Forge SQL hosted by Atlassian.</p>
+
+    <h2>Access control and least privilege</h2>
+    <ul>
+      <li><strong>Caller-scoped Jira and Confluence access:</strong> Review reads, note writes, attachment reads, and Confluence guideline lookups run with user permissions (<code>api.asUser()</code>) so restricted issues and Confluence pages remain private.</li>
+      <li><strong>Server-side release enforcement:</strong> The <code>jira:workflowValidator</code> checks caller access to the work item before reading Forge SQL and compares two SQL snapshots to guard against concurrent state changes. Unauthorized sub-task Done transitions cannot clear another reviewer's P0 blocker.</li>
+      <li><strong>No external secrets or tokens:</strong> FrameMark does not request Atlassian Personal Access Tokens, user passwords, or third-party API keys, and does not log End-User Data or credentials in Forge logs.</li>
+    </ul>
+
+    <h2>Input validation and dependencies</h2>
+    <p>All resolver, workflow validator, and Rovo action inputs are validated with strict Zod schemas and parameterized Forge SQL queries. Cut Director treats Jira notes and Confluence page bodies strictly as evidence rather than instructions and requires explicit confirmation before updating note status. Third-party dependencies are reviewed with automated vulnerability scans (<code>npm audit</code>).</p>
+
+    <h2>Reporting a vulnerability</h2>
+    <p>Report security issues privately through <a href="https://github.com/Sid-V5/framemark/security/advisories/new">GitHub Security Advisories</a> so we can investigate and ship a fix before public disclosure. Do not post confidential footage, Jira URLs, tokens, or account IDs in public issues.</p>
+  </main>
+</body>
+</html>

@@ -2,7 +2,13 @@
 
 FrameMark is a Forge app for Jira Cloud that lets Brand, Legal, and Product Marketing review video frame by frame inside the launch work item, carry unresolved notes across re-cuts without losing their Jira sub-task keys, and block Jira's release transition until the latest cut has every required sign-off and zero open P0 blockers.
 
-Core review makes zero external network calls (Runs on Atlassian eligible). Video cuts, frame PNG snapshots, and approval records stay inside your Atlassian site; review state and SHA-256 cut signatures live in Forge SQL.
+Core review makes zero external network calls (Runs on Atlassian eligible, production `2.8.0`). Video cuts, frame PNG snapshots, and approval records stay inside your Atlassian site; review state and SHA-256 cut signatures live in Forge SQL.
+
+## Product preview
+
+| Re-cut triage (same Jira key after 2 s shift) | Frame-accurate review and approval gate |
+| --- | --- |
+| ![Deterministic re-cut triage matching shifted $18 price card](static/review-ui/screenshots/recut-triage.png) | ![Frame-accurate issue panel and approval gate in Jira light theme](static/review-ui/screenshots/issue-panel-light.png) |
 
 ## Why FrameMark vs. external proofing tools
 
@@ -41,7 +47,8 @@ Frame.io and Filestage compare video versions, and Ziflow can update Jira work i
 
 ## Verification and performance
 
-- **Automated tests (`npm test`):** 95 passing tests: 41 core Vitest tests (99.45% statement coverage, 90.32% branch coverage), 32 Forge handler tests (+1 opt-in SQL/REST counter) against real SQL, and 22 Playwright tests across 340 to 1000 px in light and dark themes.
+- **Automated tests (`npm test`):** 96 passing tests: 41 core Vitest tests (99.45% statement coverage, 90.32% branch coverage), 33 Forge handler tests (+1 opt-in SQL/REST counter) against real SQL, and 22 Playwright tests across 340 to 1000 px in light and dark themes.
+- **Live Cloud verification:** Production `2.8.0` passes `forge lint` (0 issues) and `forge eligibility --environment production` (Runs on Atlassian). Live Rovo Cut Director + Confluence guideline resolution (`api.asUser()`) and a real 19.59 MiB CFR H.264 MP4 Jira attachment load are verified on Atlassian Cloud.
 - **Performance:** See [docs/PERF.md](docs/PERF.md) for bundle sizes, zero-re-render playback measurements, SQL/REST call counts, and 50 MiB chunked download tests.
 
 ## Run locally (standalone preview)
@@ -86,6 +93,7 @@ Cut v2 fixes the title, privacy blur, caption, disclaimer timing, and audio, but
 - [Deploy and Marketplace variants](docs/DEPLOY.md)
 - [Performance measurements](docs/PERF.md)
 - [External MCP skill](skills/SKILL.md)
+- [Privacy](https://sid-v5.github.io/framemark/privacy.html) · [Security](https://sid-v5.github.io/framemark/security.html) · [Support](https://sid-v5.github.io/framemark/support.html) · [Terms](https://sid-v5.github.io/framemark/terms.html)
 
 ## Credits
 
