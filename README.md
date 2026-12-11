@@ -36,7 +36,15 @@ Frame.io and Filestage compare video versions, and Ziflow can update Jira work i
 | `trigger` | `framemark-subtask-status` | Syncs native Jira sub-task Done/reopen transitions back to FrameMark while refusing unauthorized P0 closures and commenting on the sub-task |
 | `trigger` / `scheduledTrigger` | `framemark-init`, `framemark-demo-deleted`, `framemark-maintenance` | Schema migrations, demo cleanup on delete, and hourly `privacy.reportPersonalData` account cleanup |
 | `rovo:agent` + 5 `action`s | `cut-director` | Reconciles conflicting notes, cites cut/timecode/sub-task keys, checks linked Confluence guidelines with caller permissions, drafts editor fix lists |
-| `rovo:mcp` | `framemark-tools` | Exposes the same 5 review actions to external MCP clients (see [skills/SKILL.md](skills/SKILL.md)) |
+| `rovo:mcp` | `framemark-tools` | Exposes the same 5 review actions via the Atlassian MCP server (`https://mcp.atlassian.com/forge/<app-uuid>`) with an open-source [skills/SKILL.md](skills/SKILL.md) |
+
+## Atlassian MCP server (`rovo:mcp`) and agent skill
+
+FrameMark exposes all five review actions (`get_review_notes`, `detect_note_conflicts`, `check_guidelines`, `draft_editor_fix_list`, `mark_note_status`) through Atlassian's managed Forge MCP server (`rovo:mcp`, key `framemark-tools`), paired with a portable [skills/SKILL.md](skills/SKILL.md) file for external AI agents (Codex CLI, Claude Code, Cursor, VS Code).
+
+1. Enable external tools for FrameMark under **Atlassian Administration -> Apps -> Sites -> [Your Site] -> Connected apps -> FrameMark -> Tools -> Expose tools to MCP-compatible apps**.
+2. Connect your MCP client via OAuth 2.1 to `https://mcp.atlassian.com/forge/6a2ac37f-8d70-4552-98b0-4fd1f9459d47` (or your own Forge app UUID).
+3. Load [skills/SKILL.md](skills/SKILL.md) so the agent preserves SMPTE timecodes, checks Confluence guidelines with caller permissions (`api.asUser()`), and confirms before mutating note status.
 
 ## Key capabilities
 
