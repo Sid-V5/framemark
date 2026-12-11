@@ -28,6 +28,10 @@ Use this skill with the **FrameMark Review Tools** MCP server exposed through At
 Example client configurations:
 
 ```sh
+# Antigravity CLI
+agy mcp add --type http framemark https://mcp.atlassian.com/forge/6a2ac37f-8d70-4552-98b0-4fd1f9459d47
+# Then run /mcp in agy -> select framemark -> Authenticate
+
 # Codex CLI
 codex mcp add framemark --url https://mcp.atlassian.com/forge/6a2ac37f-8d70-4552-98b0-4fd1f9459d47
 codex mcp login framemark

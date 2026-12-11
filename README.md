@@ -56,7 +56,7 @@ FrameMark exposes all five review actions (`get_review_notes`, `detect_note_conf
 ## Verification and performance
 
 - **Automated tests (`npm test`):** 96 passing tests: 41 core Vitest tests (99.45% statement coverage, 90.32% branch coverage), 33 Forge handler tests (+1 opt-in SQL/REST counter) against real SQL, and 22 Playwright tests across 340 to 1000 px in light and dark themes.
-- **Live Cloud verification:** Production `2.8.0` passes `forge lint` (0 issues) and `forge eligibility --environment production` (Runs on Atlassian). Live Rovo Cut Director + Confluence guideline resolution (`api.asUser()`) and a real 19.59 MiB CFR H.264 MP4 Jira attachment load are verified on Atlassian Cloud.
+- **Live Cloud verification:** Production `2.8.0` passes `forge lint` (0 issues) and `forge eligibility --environment production` (Runs on Atlassian). Live Rovo Cut Director + Confluence guideline resolution (`api.asUser()`), live external OAuth 2.1 MCP execution against `https://mcp.atlassian.com/forge/6a2ac37f-8d70-4552-98b0-4fd1f9459d47` using `skills/SKILL.md` (`ok: true` across all 4 read tools), and a real 19.59 MiB CFR H.264 MP4 Jira attachment load are verified on Atlassian Cloud.
 - **Performance:** See [docs/PERF.md](docs/PERF.md) for bundle sizes, zero-re-render playback measurements, SQL/REST call counts, and 50 MiB chunked download tests.
 
 ## Run locally (standalone preview)
