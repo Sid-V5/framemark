@@ -26,4 +26,4 @@ forge deploy --environment production --non-interactive --approve MAJOR_VERSION_
 if ($LASTEXITCODE -ne 0) { throw 'deploy failed' }
 Write-Host '== 4/4 Runs on Atlassian check ==' -ForegroundColor Cyan
 forge eligibility --environment production
-Write-Host '== done. Tell Claude it finished. ==' -ForegroundColor Green
+Write-Host '== Production deploy complete ==' -ForegroundColor Green

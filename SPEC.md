@@ -23,7 +23,7 @@ framemark/
   demo-assets/          FFmpeg generator and 3 bundled 30 s Coverline Desk demo cuts, VTT captions, posters, seed notes
   manifests/            template.yml + sharing.json / marketplace.json (generated into manifest.yml via scripts/variant.mjs)
   skills/SKILL.md       Atlassian MCP client instructions for rovo:mcp tools
-  site/                 GitHub Pages privacy, terms, and support pages
+  site/                 GitHub Pages privacy, security, terms, and support pages
 ```
 
 ## Runtime design

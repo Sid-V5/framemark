@@ -1,6 +1,8 @@
+param([string]$Site = $env:FORGE_SITE)
+if (-not $Site) { $Site = Read-Host 'Target Jira Cloud site (e.g. your-site.atlassian.net)' }
 . (Join-Path $PSScriptRoot 'forge.ps1') whoami
-Write-Host '== install on demo site (answer the prompts) ==' -ForegroundColor Cyan
-forge install --environment development --site one-atlas-zmfw.atlassian.net --product jira
+Write-Host '== install on target site (answer the prompts) ==' -ForegroundColor Cyan
+forge install --environment development --site $Site --product jira
 Write-Host '== Runs on Atlassian eligibility ==' -ForegroundColor Cyan
 forge eligibility --environment development
-Write-Host '== done. Tell Claude it finished. ==' -ForegroundColor Green
+Write-Host '== Development install complete ==' -ForegroundColor Green

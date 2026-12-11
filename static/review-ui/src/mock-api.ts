@@ -1,6 +1,6 @@
 import { approvalRecord, carryTiming, changedWindows, checkApproval, cutIdentity, defaultRoles, demoRoleNames,
   detectNoteConflicts, noteInputSchema, noteSchema, versionSchema } from '@framemark/core';
-import type { ApprovalDecision, Note, NoteInput, ReviewRole, SignOff, Version } from '@framemark/core';
+import type { NoteInput, ReviewRole, SignOff, Version } from '@framemark/core';
 import fingerprints from '../../../demo-assets/out/fingerprints.json';
 import seed from '../../../demo-assets/out/notes.json';
 import { CHUNK_BYTES } from './attachment-cache';
@@ -197,7 +197,7 @@ export const mockApi = {
     }));
     return this.getReview(issueKey);
   },
-  async findReviewers(issueKey: string, query: string): Promise<{ accountId: string; displayName: string }[]> {
+  async findReviewers(_issueKey: string, query: string): Promise<{ accountId: string; displayName: string }[]> {
     return 'demo reviewer'.includes(query.toLowerCase()) ? [{ accountId: 'demo-owner', displayName: 'Demo reviewer' }] : [];
   },
   async recordConflict(issueKey: string, keepId: string, closeId: string, rationale: string): Promise<ReviewNote[]> {
@@ -219,7 +219,7 @@ export const mockApi = {
     return { filename: `framemark-approval-${issueKey}.md`,
       url: `data:text/markdown;charset=utf-8,${encodeURIComponent(content)}` };
   },
-  async transition(issueKey: string, versionId: string, identity: string, transitionId: string): Promise<Review> {
+  async transition(issueKey: string, _versionId: string, _identity: string, transitionId: string): Promise<Review> {
     const review = getMockReview(issueKey);
     const gate = mockApproval(review);
     const transition = review.transitions?.find(({ id }) => id === transitionId);

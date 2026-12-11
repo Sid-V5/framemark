@@ -1,5 +1,7 @@
+param([string]$Site = $env:FORGE_SITE)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
+if (-not $Site) { $Site = Read-Host 'Target Jira Cloud site (e.g. your-site.atlassian.net)' }
 
 # Forge did not persist the login on this machine, so use its documented env-var login.
 # The token is read hidden and lives only in this PowerShell process.
@@ -26,7 +28,7 @@ forge lint
 Write-Host '== 4/5 deploy ==' -ForegroundColor Cyan
 forge deploy --environment development --non-interactive --approve MAJOR_VERSION_RULE
 if ($LASTEXITCODE -ne 0) { throw 'deploy failed' }
-Write-Host '== 5/5 upgrade the install on the demo site (answer the prompts) ==' -ForegroundColor Cyan
-forge install --upgrade --environment development --site one-atlas-zmfw.atlassian.net --product jira
+Write-Host '== 5/5 upgrade the install on the target site (answer the prompts) ==' -ForegroundColor Cyan
+forge install --upgrade --environment development --site $Site --product jira
 forge eligibility --environment development
-Write-Host '== done. Tell Claude it finished. ==' -ForegroundColor Green
+Write-Host '== Development deploy complete ==' -ForegroundColor Green
