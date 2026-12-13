@@ -40,13 +40,24 @@ describe('SMPTE timecode', () => {
     expect(formatTimecode(frame, 29.97, true)).toBe(timecode);
     expect(parseTimecode(timecode, 29.97)).toBe(frame);
   });
+  it.each([
+    [0, '00:00:00;00'], [3599, '00:00:59;59'], [3600, '00:01:00;04'], [7196, '00:02:00;04'],
+    [35963, '00:09:59;59'], [35964, '00:10:00;00'], [215784, '01:00:00;00'], [5178815, '23:59:59;59'],
+  ])('maps 59.94 DF frame %s to %s', (frame, timecode) => {
+    expect(formatTimecode(frame, 59.94, true)).toBe(timecode);
+    expect(parseTimecode(timecode, 59.94)).toBe(frame);
+  });
   it('rejects skipped and out-of-range labels', () => {
     for (const timecode of ['1:00:00:00', '24:00:00:00', '00:60:00:00', '00:00:60:00', '00:00:00:30',
       '00:01:00;00', '00:01:00;01']) expect(() => parseTimecode(timecode, 29.97)).toThrow(RangeError);
+    for (const timecode of ['00:01:00;00', '00:01:00;03', '00:00:00:60']) {
+      expect(() => parseTimecode(timecode, 59.94)).toThrow(RangeError);
+    }
     expect(formatTimecode(2_589_408, 29.97, true)).toBe('00:00:00;00');
+    expect(formatTimecode(5_178_816, 59.94, true)).toBe('00:00:00;00');
     expect(parseTimecode('00:01:00:00', 29.97)).toBe(1800);
-    expect(() => parseTimecode('00:00:00;00', 24)).toThrow('29.97');
-    expect(() => formatTimecode(0, 30, true)).toThrow('29.97');
+    expect(() => parseTimecode('00:00:00;00', 24)).toThrow('29.97 or 59.94');
+    expect(() => formatTimecode(0, 30, true)).toThrow('29.97 or 59.94');
     for (const frame of [-1, Infinity, 0.5]) expect(() => frameToMs(frame, 24)).toThrow(RangeError);
     for (const ms of [-1, Infinity, NaN]) expect(() => msToFrame(ms, 24)).toThrow(RangeError);
   });
@@ -79,7 +90,9 @@ describe('Note and version schemas', () => {
     expect(versionSchema.safeParse(version).success).toBe(true);
     expect(versionSchema.safeParse({ ...version, dropFrame: true }).success).toBe(false);
     expect(versionSchema.safeParse({ ...version, fps: 29.97, dropFrame: true }).success).toBe(true);
-    expect(versionSchema.safeParse({ ...version, fps: 50 }).success).toBe(false);
+    expect(versionSchema.safeParse({ ...version, fps: 59.94, dropFrame: true }).success).toBe(true);
+    expect(versionSchema.safeParse({ ...version, fps: 60 }).success).toBe(true);
+    expect(versionSchema.safeParse({ ...version, fps: 48 }).success).toBe(false);
   });
 });
 
@@ -240,6 +253,8 @@ describe('Marker and fix-list exports', () => {
     expect(csv).toContain('[P0] brand · note-a,Keep the logo,00:00:01:00,00:00:02:00,00:00:01:00,Comment');
     expect(csv).toContain('"\'=SUM(A1:A2), ""quoted""\nline",00:00:02:00,00:00:02:00,00:00:00:00,Comment');
     expect(csv).not.toContain('Done');
+    const dfCsv = exportPremiereCsv([note({ frame: 1800, tInMs: 60_060, tOutMs: 61_061 })], { fps: 29.97, dropFrame: true });
+    expect(dfCsv).toContain('00:01:00;02,00:01:01;02,00:00:01:00,Comment');
   });
   it('exports CMX3600 one-frame records and Resolve duration/color metadata', () => {
     const edl = exportResolveEdl([second, base, closed], options);

@@ -1,8 +1,10 @@
 # FrameMark
 
+[![CI](https://github.com/Sid-V5/framemark/actions/workflows/ci.yml/badge.svg)](https://github.com/Sid-V5/framemark/actions/workflows/ci.yml)
+
 FrameMark is a Forge app for Jira Cloud that lets Brand, Legal, and Product Marketing review video frame by frame inside the launch work item, carry unresolved notes across re-cuts without losing their Jira sub-task keys, and block Jira's release transition until the latest cut has every required sign-off and zero open P0 blockers.
 
-Core review makes zero external network calls (Runs on Atlassian eligible, production `2.8.0`). Video cuts, frame PNG snapshots, and approval records stay inside your Atlassian site; review state and SHA-256 cut signatures live in Forge SQL.
+Core video review makes zero external network calls (Runs on Atlassian eligible). Shared video cuts (browser-supported CFR H.264/VP9 MP4 up to 50 MiB; VFR and HEVC rejected cleanly), frame PNG snapshots, and approval records stay inside your Jira Cloud site (or local browser memory for local cuts); review metadata and SHA-256 cut signatures live in Forge SQL. Atlassian-hosted Rovo processes review text only when invoked, and external MCP clients receive requested review text only after a site admin enables MCP tool exposure.
 
 ## Product preview
 
@@ -31,9 +33,9 @@ Frame.io and Filestage compare video versions, and Ziflow can update Jira work i
 | --- | --- | --- |
 | `jira:projectPage` | `framemark-project` | Project review list, 6-point setup preflight, workflow gate setup guide, one-click demo loader |
 | `jira:issuePanel` | `framemark-issue` | Frame-accurate video player, annotation canvas, re-cut triage, synchronized comparison, decision panel |
-| `jira:workflowValidator` | `framemark-approval` | Blocks release transition when P0 blockers remain or required role sign-offs for the latest cut SHA-256 are missing (passes FrameMark's own note sub-tasks) |
+| `jira:workflowValidator` | `framemark-approval` | Blocks release transitions on work items with a registered cut when P0 blockers remain or required role sign-offs for the latest cut SHA-256 are missing; ordinary tasks without a cut and FrameMark note sub-tasks pass untouched |
 | `sql` (MySQL) | `framemark-sql` | 24 schema migrations storing cuts, SHA-256 hashes, notes, role policies, signatures, locks, and Jira idempotency journals |
-| `trigger` | `framemark-subtask-status` | Syncs native Jira sub-task Done/reopen transitions back to FrameMark while refusing unauthorized P0 closures and commenting on the sub-task |
+| `trigger` | `framemark-subtask-status` | Syncs native Jira sub-task Done/reopen transitions back to FrameMark (cleaning stale labels on reopen) while refusing unauthorized P0 closures with a comment; marking a note fixed in FrameMark also transitions the Jira sub-task to Done |
 | `trigger` / `scheduledTrigger` | `framemark-init`, `framemark-demo-deleted`, `framemark-maintenance` | Schema migrations, demo cleanup on delete, and hourly `privacy.reportPersonalData` account cleanup |
 | `rovo:agent` + 5 `action`s | `cut-director` | Reconciles conflicting notes, cites cut/timecode/sub-task keys, checks linked Confluence guidelines with caller permissions, drafts editor fix lists |
 | `rovo:mcp` | `framemark-tools` | Exposes the same 5 review actions via the Atlassian MCP server (`https://mcp.atlassian.com/forge/<app-uuid>`) with an open-source [skills/SKILL.md](skills/SKILL.md) |
@@ -48,16 +50,16 @@ FrameMark exposes all five review actions (`get_review_notes`, `detect_note_conf
 
 ## Key capabilities
 
-- **Frame-accurate playback and QC:** SMPTE timecodes (`23.976`, `24`, `25`, `29.97` NDF/DF, `30`, `60` fps), `,`/`.` single-frame stepping, `J`/`K`/`L` shuttle, `I`/`O` range markers, Web Audio waveform + dead-air detection, WebVTT caption reading-speed and legal-super checks, and synchronized **Wipe**, **Side by side**, and **Onion skin** comparison.
+- **Frame-accurate playback and QC:** SMPTE timecodes (`23.976`, `24`, `25`, `29.97` NDF/DF, `30`, `50`, `59.94` NDF/DF, `60` fps), `,`/`.` single-frame stepping, `J`/`K`/`L` shuttle, `I`/`O` range markers, Web Audio waveform + dead-air detection, WebVTT caption reading-speed and legal-super checks, and synchronized **Wipe**, **Side by side**, and **Onion skin** comparison.
 - **Signal over sub-task spam:** P0 and P1 notes automatically create Jira sub-tasks with attached frame PNGs (or fall back to parent comments + PNG if sub-tasks are unavailable); P2 and P3 notes stay in FrameMark unless **Track in Jira** is selected.
 - **Deterministic re-cut triage:** Computes 64-bit luma + RGB fingerprints in the browser, aligns shot boundaries by binary search, and runs localized bounding-box pixel diffs (including ellipse masks) without ML or external calls.
 - **Editor handoff:** Downloads Premiere Pro marker CSV, DaVinci Resolve EDL (CMX3600 with Resolve priority colors), Review CSV, and Markdown fix list with `00:00:00:00` or `01:00:00:00` start timecode.
 
 ## Verification and performance
 
-- **Automated tests (`npm test`):** 96 passing tests: 41 core Vitest tests (99.45% statement coverage, 90.32% branch coverage), 33 Forge handler tests (+1 opt-in SQL/REST counter) against real SQL, and 22 Playwright tests across 340 to 1000 px in light and dark themes.
-- **Live Cloud verification:** Production `2.8.0` passes `forge lint` (0 issues) and `forge eligibility --environment production` (Runs on Atlassian). Live Rovo Cut Director + Confluence guideline resolution (`api.asUser()`), live external OAuth 2.1 MCP execution against `https://mcp.atlassian.com/forge/6a2ac37f-8d70-4552-98b0-4fd1f9459d47` using `skills/SKILL.md` (`ok: true` across all 4 read tools), and a real 19.59 MiB CFR H.264 MP4 Jira attachment load are verified on Atlassian Cloud.
-- **Performance:** See [docs/PERF.md](docs/PERF.md) for bundle sizes, zero-re-render playback measurements, SQL/REST call counts, and 50 MiB chunked download tests.
+- **Automated tests (`npm test`):** 108 passing tests verified in GitHub Actions CI: 52 core Vitest tests (99.46% statement coverage, 90.54% branch coverage), 34 Forge handler tests (+1 opt-in SQL/REST counter) against local SQLite with mocked Jira/Forge boundaries, and 22 Playwright UI tests across 340 to 1000 px in light and dark themes.
+- **Live Cloud verification:** Passes `forge lint` (0 issues) and `forge eligibility --environment production` (Runs on Atlassian). Live native workflow gating, SHA-256 approval record verification, fresh unfamiliar MP4 imports, live Rovo Cut Director + Confluence guideline resolution (`api.asUser()`), and external OAuth 2.1 Atlassian MCP execution (`skills/SKILL.md`) are verified on Atlassian Cloud.
+- **Performance:** See [docs/PERF.md](docs/PERF.md) for bundle sizes, playback render probes, SQL/REST call counts, and 50 MiB chunked download tests.
 
 ## Run locally (standalone preview)
 
@@ -102,6 +104,7 @@ Cut v2 fixes the title, privacy blur, caption, disclaimer timing, and audio, but
 - [Performance measurements](docs/PERF.md)
 - [External MCP skill](skills/SKILL.md)
 - [Privacy](https://sid-v5.github.io/framemark/privacy.html) · [Security](https://sid-v5.github.io/framemark/security.html) · [Support](https://sid-v5.github.io/framemark/support.html) · [Terms](https://sid-v5.github.io/framemark/terms.html)
+- [MIT License](LICENSE)
 
 ## Credits
 

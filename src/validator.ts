@@ -15,6 +15,8 @@ export async function validateApproval(event: { issue?: { id?: string; key?: str
     const [note] = await rows<{ id: string }>('SELECT id FROM note WHERE subtask_id = ? LIMIT 1', issue.id);
     if (note) return { result: true };
     const snapshot = await approvalSnapshot(issue.id);
+    // Ordinary Jira work items with no registered FrameMark cut pass through a shared workflow untouched.
+    if (!snapshot.cuts.length) return { result: true };
     const visible = await getIssueAttachments(issue.id, actor).catch(() => undefined);
     if (!visible) return denied;
     const current = await approvalSnapshot(issue.id);

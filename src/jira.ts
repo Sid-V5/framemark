@@ -41,7 +41,7 @@ export async function getIssue(keyOrId: string, fields = 'summary,project,attach
 
 export async function getSubtaskStatusAsApp(issueId: string) {
   return checked<JiraIssue & { changelog?: { histories: JiraChangelog[] } }>(await api.asApp().requestJira(
-    route`/rest/api/3/issue/${issueId}?fields=parent,project,status&expand=changelog`),
+    route`/rest/api/3/issue/${issueId}?fields=parent,project,status,labels&expand=changelog`),
   'FrameMark could not read the Jira sub-task status');
 }
 
@@ -239,6 +239,32 @@ function createSubtaskIssue(parent: JiraIssue, type: string, note: StoredNote, v
   } }]);
 }
 
+async function transitionSubtask(issueId: string, target: 'done' | 'open') {
+  try {
+    const response = await api.asUser().requestJira(route`/rest/api/3/issue/${issueId}/transitions`);
+    if (!response.ok) return;
+    const data = await response.json() as { transitions?: { id: string; hasScreen?: boolean; to?: { statusCategory?: { key?: string } } }[] };
+    const match = data.transitions?.find((item) => !item.hasScreen && (target === 'done'
+      ? item.to?.statusCategory?.key === 'done'
+      : item.to?.statusCategory?.key !== 'done'));
+    if (!match) return;
+    await api.asUser().requestJira(route`/rest/api/3/issue/${issueId}/transitions`, json('POST', { transition: { id: match.id } }));
+  } catch { /* Best effort: label and FrameMark SQL state still reflect the decision. */ }
+}
+
+export async function syncSubtaskLabelAsApp(issueId: string, existing: string[] | undefined, status: NoteStatus) {
+  try {
+    const labels = existing ?? [];
+    const desired = statusLabel(status);
+    const statuses = STATUSES.map(statusLabel);
+    const operations: Array<{ add: string } | { remove: string }> = labels
+      .filter((label) => label !== desired && statuses.includes(label)).map((label) => ({ remove: label }));
+    if (!labels.includes(desired)) operations.push({ add: desired });
+    if (!operations.length) return;
+    await api.asApp().requestJira(route`/rest/api/3/issue/${issueId}`, json('PUT', { update: { labels: operations } }));
+  } catch { /* Best effort: Jira sub-task labels remain non-blocking for status sync. */ }
+}
+
 export async function syncStatus(issue: JiraIssue, status: NoteStatus, carried?: { note: StoredNote; target: Version }) {
   const issueId = issue.id;
   const existing = issue.fields.labels ?? [];
@@ -247,21 +273,29 @@ export async function syncStatus(issue: JiraIssue, status: NoteStatus, carried?:
   const operations: Array<{ add: string } | { remove: string }> = existing
     .filter((label) => label !== desired && statuses.includes(label)).map((label) => ({ remove: label }));
   if (!existing.includes(desired)) operations.push({ add: desired });
-  if (!operations.length && !carried) return requireEdit(issueId);
-  const patch: Record<string, unknown> = operations.length ? { update: { labels: operations } } : {};
-  if (carried) {
-    const { note, target } = carried;
-    const timecode = formatTimecode(note.frame, target.fps, target.dropFrame);
-    const currentSummary = /^\[P[0-3]\] \d{2}:\d{2}:\d{2}[:;]\d{2}/;
-    if (currentSummary.test(issue.fields.summary)) {
-      patch.fields = { summary: issue.fields.summary.replace(/^(\[P[0-3]\]) \S+/, `$1 ${timecode}`) };
+  if (!operations.length && !carried) {
+    await requireEdit(issueId);
+  } else {
+    const patch: Record<string, unknown> = operations.length ? { update: { labels: operations } } : {};
+    if (carried) {
+      const { note, target } = carried;
+      const timecode = formatTimecode(note.frame, target.fps, target.dropFrame);
+      const currentSummary = /^\[P[0-3]\] \d{2}:\d{2}:\d{2}[:;]\d{2}/;
+      if (currentSummary.test(issue.fields.summary)) {
+        patch.fields = { summary: issue.fields.summary.replace(/^(\[P[0-3]\]) \S+/, `$1 ${timecode}`) };
+      }
+      patch.properties = [{ key: 'framemark.current-frame', value: {
+        cutId: target.id, cut: target.label, frame: note.frame, timecode, tInMs: note.tInMs, tOutMs: note.tOutMs,
+      } }];
     }
-    patch.properties = [{ key: 'framemark.current-frame', value: {
-      cutId: target.id, cut: target.label, frame: note.frame, timecode, tInMs: note.tInMs, tOutMs: note.tOutMs,
-    } }];
+    const response = await api.asUser().requestJira(route`/rest/api/3/issue/${issueId}`, json('PUT', patch));
+    if (!response.ok) throw new JiraError(response.status, 'Jira could not update the note sub-task label. Check Edit work items permission');
   }
-  const response = await api.asUser().requestJira(route`/rest/api/3/issue/${issueId}`, json('PUT', patch));
-  if (!response.ok) throw new JiraError(response.status, 'Jira could not update the note sub-task label. Check Edit work items permission');
+  if (!carried && (status === 'fixed' || status === 'wontfix')) {
+    await transitionSubtask(issueId, 'done');
+  } else if (!carried && status === 'open') {
+    await transitionSubtask(issueId, 'open');
+  }
 }
 
 export function decodePng(snapshot: string) {

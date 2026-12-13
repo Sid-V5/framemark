@@ -301,7 +301,7 @@ function ReviewPage({ initial, onProject }: { initial: Review; onProject: () => 
         && item.captionsVtt === localDraft.captionsVtt);
       const next: Version = {
         id: crypto.randomUUID(), assetId: review.id, label: localDraft.name, sourceKind: localDraft.kind,
-        ref: localDraft.ref, fps: localFps, durationMs: localDraft.durationMs, dropFrame: localFps === 29.97 && localDropFrame,
+        ref: localDraft.ref, fps: localFps, durationMs: localDraft.durationMs, dropFrame: (localFps === 29.97 || localFps === 59.94) && localDropFrame,
         captionsVtt: localDraft.captionsVtt, width: localDraft.width, height: localDraft.height,
         contentSha256: localDraft.kind === 'attachment' ? localDraft.contentSha256 : undefined,
       };
@@ -410,7 +410,11 @@ function ReviewPage({ initial, onProject }: { initial: Review; onProject: () => 
       <div className="heading-row">
         <div><h1>{review.title}</h1>
           <p className="asset-facts"><span>{review.versions.length} {review.versions.length === 1 ? 'cut' : 'cuts'}</span>
-            <i /><span>{open} open {open === 1 ? 'note' : 'notes'}{version ? ` on ${version.label}` : ''}</span></p>
+            <i /><span>{open} open {open === 1 ? 'note' : 'notes'}{version ? ` on ${version.label}` : ''}
+              {(() => {
+                const rechecks = review.approval.blockers.filter((b) => b.reason !== 'open').length;
+                return rechecks ? ` · ${rechecks} P0 ${rechecks === 1 ? 'needs' : 'need'} re-check` : '';
+              })()}</span></p>
         </div>
         <div className="heading-actions">
           <button className="button" disabled={busy} onClick={() => { if (uploads.current) uploads.current.open = !uploads.current.open; }}>
@@ -490,7 +494,7 @@ function ReviewPage({ initial, onProject }: { initial: Review; onProject: () => 
           <option value="" disabled>Choose fps</option>
           {FRAME_RATES.map((rate) => <option key={rate}>{rate}</option>)}
         </select></label>
-        {localFps === 29.97 && <label><input type="checkbox" checked={localDropFrame} disabled={importing}
+        {(localFps === 29.97 || localFps === 59.94) && <label><input type="checkbox" checked={localDropFrame} disabled={importing}
           onChange={(event) => setLocalDropFrame(event.target.checked)} /> Drop-frame labels</label>}
       </details>
       <label>Captions (.vtt, optional) <input type="file" accept=".vtt,text/vtt" disabled={busy}

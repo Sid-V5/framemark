@@ -38,6 +38,8 @@ describe('release record and gate', () => {
     expect(markdown).toContain('Rationale: Use the written price.');
     expect(markdown).toContain('Superseded by Cut v2.');
     expect(approvalRecord(note.issueKey, [cut], [], [])).toContain('No P0 blockers were recorded.');
+    const selfSigned = approvalRecord(note.issueKey, [cut, next], [], [signature, { ...signature, roleId: 'legal', roleName: 'Legal' }]);
+    expect(selfSigned).toContain('One reviewer (Launch Reviewer) signed 2 roles on Cut v2 (Brand, Legal).');
   });
 });
 
@@ -108,6 +110,7 @@ describe('MP4 and MOV metadata', () => {
     const header = (codec: string, deltas: number[]) => new Blob([Uint8Array.from(movie(codec, deltas))]);
     expect(await inspectMp4(header('hev1', [1000, 2000]))).toMatchObject({ variable: true, codec: 'hev1', measuredFps: 16 });
     expect(await inspectMp4(header('avc1', [1001]))).toMatchObject({ variable: false, fps: 23.976 });
+    expect(await inspectMp4(header('avc1', [400]))).toMatchObject({ variable: false, fps: 60 });
     expect(await inspectMp4(header('avc1', [1000, 1001]))).toMatchObject({ variable: false });
   });
 

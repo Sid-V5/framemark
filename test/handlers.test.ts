@@ -148,12 +148,19 @@ beforeEach(async () => {
     if (!found) return json({}, 404);
     if (child === 'transitions') {
       if (options?.method === 'POST') {
-        const validation = await validate();
+        const { transition } = JSON.parse(String(options.body));
+        const validation = await validateApproval({ issue: { id: found.id, key: found.key }, user: { accountId: issueContext.accountId } });
         if (!validation.result) return json({ errorMessages: [validation.errorMessage] }, 400);
-        found.fields.status = { name: 'Accepted' };
+        found.fields.status = transition?.id === '21'
+          ? { id: '100', name: 'In progress', statusCategory: { key: 'indeterminate' } }
+          : { id: '101', name: 'Accepted', statusCategory: { key: 'done' } };
         return new Response(null, { status: 204 });
       }
-      return json({ transitions: [{ id: '31', name: 'Clear for launch', to: { name: 'Accepted' } }] });
+      const transitions = [{ id: '31', name: 'Clear for launch', to: { name: 'Accepted', statusCategory: { key: 'done' } } }];
+      if (found.id !== issue.id) {
+        transitions.push({ id: '21', name: 'Reopen', to: { name: 'In progress', statusCategory: { key: 'indeterminate' } } });
+      }
+      return json({ transitions });
     }
     if (child === 'comment') {
       if (options?.method === 'POST') {
@@ -298,9 +305,11 @@ describe('Forge review handlers', () => {
     expect(await validate()).toEqual({ result: false, errorMessage: 'FrameMark could not verify your access to the Jira work item.' });
   });
 
-  it('blocks native transitions before a cut is registered', async () => {
+  it('lets ordinary Jira work items without a registered cut pass a shared workflow', async () => {
     jiraIssues.set(issue.id, structuredClone(issue));
-    expect(await validate()).toEqual({ result: false, errorMessage: 'Register a cut in FrameMark before approving.' });
+    expect(await validate()).toEqual({ result: true });
+    await addAttachment();
+    expect(await validate()).toMatchObject({ result: false, errorMessage: expect.stringContaining('Still waiting for') });
   });
 
   it('lets FrameMark note sub-tasks pass a gate on a shared workflow', async () => {
@@ -883,5 +892,23 @@ describe('Forge review handlers', () => {
     expect(forge.prepare.mock.calls.filter(([statement]) => statement.startsWith('INSERT INTO privacy_report'))).toHaveLength(1);
     expect((await review()).notes.find(({ id }) => id === 'brand')?.body).toBe(seed[0]?.body);
     expect((await review()).approval.roles.map(({ accountId }) => accountId)).toEqual([undefined, undefined, 'active-account']);
+  });
+
+  it('transitions linked Jira sub-tasks to Done on Mark fixed and cleans stale labels on Jira reopen', async () => {
+    jiraIssues.set(issue.id, structuredClone(issue));
+    await addAttachment();
+    const note = await resolvers.createNote(trackedNote);
+    const subtask = [...jiraIssues.values()].find(({ id, key }) => id !== issue.id && key === note.subtaskKey)!;
+    await resolvers.markFixed({ context: issueContext, payload: { noteId: note.id } });
+    expect(subtask.fields.status).toMatchObject({ statusCategory: { key: 'done' } });
+    expect(subtask.fields.labels).toContain('framemark-fixed');
+
+    Object.assign(subtask.fields, { status: { id: '100', name: 'In progress', statusCategory: { key: 'indeterminate' } } });
+    const changelog = { id: '2001', items: [{ field: 'status', from: '101', to: '100' }] };
+    Object.assign(subtask, { changelog: { histories: [changelog] } });
+    await syncSubtaskStatus({ issue: { id: subtask.id }, atlassianId: issueContext.accountId, changelog });
+    expect((await review()).notes.find(({ id }) => id === note.id)?.status).toBe('open');
+    expect(subtask.fields.labels).not.toContain('framemark-fixed');
+    expect(subtask.fields.labels).toContain('framemark-open');
   });
 });

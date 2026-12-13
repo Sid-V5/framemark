@@ -38,7 +38,7 @@ export function exportPremiereCsv(notes: readonly Note[], options: ExportOptions
     ['Marker Name', 'Description', 'In', 'Out', 'Duration', 'Marker Type'],
     ...ordered(notes.filter(needsWork)).map((note) => {
       const { start, duration } = markerFrames(note, options);
-      return [markerName(note), note.body, timecode(start), timecode(start + duration), timecode(duration), 'Comment'];
+      return [markerName(note), note.body, timecode(start), timecode(start + duration), formatTimecode(duration, options.fps, false), 'Comment'];
     }),
   ]);
 }

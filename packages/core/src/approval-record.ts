@@ -23,6 +23,16 @@ export function approvalRecord(issueKey: string, cuts: Version[], notes: Note[],
     const kept = notesById.get(event.decision.keptNoteId);
     return [`- ${reference(note.versionId, note.frame)}: kept ${line(kept?.body ?? event.decision.keptNoteId)}. Closed ${line(note.body)}. Rationale: ${line(event.decision.rationale)} (${event.at}).`];
   }));
+  const activeByReviewer = new Map<string, string[]>();
+  for (const sign of signatures) {
+    if (sign.supersededBy || sign.versionId !== latest.id || !sign.reviewer) continue;
+    const roles = activeByReviewer.get(sign.reviewer) ?? [];
+    roles.push(sign.roleName ?? 'Legacy sign-off');
+    activeByReviewer.set(sign.reviewer, roles);
+  }
+  const sharedRoleNotes = [...activeByReviewer.entries()]
+    .filter(([, roles]) => roles.length > 1)
+    .map(([reviewer, roles]) => `Note: One reviewer (${line(reviewer)}) signed ${roles.length} roles on ${line(latest.label)} (${roles.map(line).join(', ')}). Assign distinct reviewers in Edit required roles for separation of duties.`);
   return [
     `# FrameMark approval record for ${line(issueKey)}`, '',
     `Cut: ${line(latest.label)} (${line(latest.id)})`, `SHA-256: ${cutIdentity(latest)?.replace('sha256:', '')}`, '',
@@ -37,6 +47,7 @@ export function approvalRecord(issueKey: string, cuts: Version[], notes: Note[],
     '## Sign-off history', '',
     ...signatures.map((sign) => `- ${line(sign.roleName ?? 'Legacy sign-off')}: ${line(sign.reviewer ?? 'Former reviewer')}, ${line(byId.get(sign.versionId)?.label ?? sign.versionId)}, ${sign.signedAt}, \`${sign.identity}\`${sign.supersededBy ?
       `. Superseded by ${line(byId.get(sign.supersededBy)?.label ?? sign.supersededBy)}` : ''}.`),
+    ...(sharedRoleNotes.length ? ['', ...sharedRoleNotes] : []),
     '',
   ].join('\n');
 }

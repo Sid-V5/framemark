@@ -1,6 +1,6 @@
 import { InvocationError, InvocationErrorCode } from '@forge/events';
 import { needsWork } from '@framemark/core';
-import { commentOnDeniedP0, getIssueAsApp, getStatusCategoryAsApp, getSubtaskStatusAsApp, JiraError } from './jira';
+import { commentOnDeniedP0, getIssueAsApp, getStatusCategoryAsApp, getSubtaskStatusAsApp, JiraError, syncSubtaskLabelAsApp } from './jira';
 import type { JiraChangelog } from './jira';
 import { canResolveP0 } from './reviews';
 import { decodeRoles, getAsset, notes, rows, withLock, write } from './store';
@@ -66,6 +66,7 @@ export async function syncSubtaskStatus(event: IssueUpdate) {
       }];
       await write('UPDATE note SET status = ?, history_json = ?, jira_status_event = ? WHERE asset_id = ? AND id = ?',
         next, JSON.stringify(history), changeId, asset.id, note.id);
+      await syncSubtaskLabelAsApp(subtaskId, subtask.fields.labels, next);
     });
   } catch (error) {
     if (error instanceof JiraError && error.status === 404) return;

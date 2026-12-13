@@ -72,7 +72,7 @@ export const versionSchema = z.object({
   height: z.int().positive().optional(),
   captionsVtt: z.string().max(24_000).optional(),
   changeWindows: z.array(z.int().min(0).max(89)).max(90).nullable().optional(),
-}).refine((version) => !version.dropFrame || version.fps === 29.97, 'Drop-frame requires 29.97 fps');
+}).refine((version) => !version.dropFrame || version.fps === 29.97 || version.fps === 59.94, 'Drop-frame requires 29.97 or 59.94 fps');
 
 export type Point = z.infer<typeof pointSchema>;
 export type Region = z.infer<typeof regionSchema>;
